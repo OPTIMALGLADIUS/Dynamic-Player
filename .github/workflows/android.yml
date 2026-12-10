@@ -170,4 +170,32 @@ jobs:
         with:
           files: dist/*.apk
           name: Dynamic Player ${{ github.ref_name }}
-          generate_release_notes: true
+          generate_release_notes: false
+          body: |
+            Dynamic Player ${{ github.ref_name }} — local music player with
+            floating synced lyrics.
+
+            **Install**
+
+            1. Download the `.apk` below.
+            2. Open it on your phone and allow installing unknown apps if asked.
+            3. Requires Android 8.0 (API 26) or newer.
+
+            This APK is signed with the project release key
+            (SHA-256 `86d637b304431392fa6fa5736339b829b1627fad163cc62464e12242d813cf00`),
+            so later releases install over this one without uninstalling.
+
+            **Highlights**
+
+            - Local audio playback via the system file picker, powered by Media3
+            - Media session with notification and lock-screen controls
+            - Synced lyrics from LRCLIB, cached on device, or imported `.lrc`
+            - Word-by-word karaoke highlight for enhanced LRC files
+            - Floating overlay that works while other apps are in front
+            - Overlay toggle, Quick Settings tile, text size, opacity and offset
+
+            **Notes**
+
+            - The overlay only appears while a track is loaded and lyrics exist.
+            - Swiping the app from recents keeps playback and the overlay running.
+            - Force-stopping the app stops playback; OEM battery limits may apply.
