@@ -32,13 +32,13 @@ object LrcParser {
             val text = WORD_TAG.replace(line.substring(textStart), "").trim()
             if (text.isEmpty()) return@forEach
 
-            stamps.forEach { match ->
-                val minutes = match.groupValues[1].toLongOrNull() ?: return@forEach
-                val seconds = match.groupValues[2].toLongOrNull() ?: return@forEach
+            val starts = stamps.mapNotNull { match ->
+                val minutes = match.groupValues[1].toLongOrNull() ?: return@mapNotNull null
+                val seconds = match.groupValues[2].toLongOrNull() ?: return@mapNotNull null
                 val fractionMs = fractionToMs(match.groupValues[3])
-                val start = (minutes * 60 + seconds) * 1000 + fractionMs + globalOffset
-                entries += start to text
+                (minutes * 60 + seconds) * 1000 + fractionMs + globalOffset
             }
+            starts.forEach { start -> entries += start to text }
         }
 
         if (entries.isEmpty()) return Lyrics(emptyList())
