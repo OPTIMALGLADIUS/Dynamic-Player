@@ -63,10 +63,20 @@ object LrcParser {
             }.coerceAtLeast(start + MIN_LINE_MS)
 
             val baseStart = parsed.starts.minOrNull() ?: start
+            val rawWordStarts = parsed.words.map { it.startMs }
+            // Enhanced LRC normally stores absolute word times. Some converters
+            // emit offsets relative to the line instead, so detect that form.
+            val relativeWordStarts = if (
+                rawWordStarts.isNotEmpty() && rawWordStarts.all { it < baseStart }
+            ) {
+                rawWordStarts
+            } else {
+                rawWordStarts.map { it - baseStart }
+            }
             val words = parsed.words.mapIndexed { wordIndex, word ->
-                val wordStart = (start + (word.startMs - baseStart)).coerceIn(start, end)
-                val nextWordStart = parsed.words.getOrNull(wordIndex + 1)?.startMs
-                    ?.let { start + (it - baseStart) }
+                val wordStart = (start + relativeWordStarts[wordIndex]).coerceIn(start, end)
+                val nextWordStart = relativeWordStarts.getOrNull(wordIndex + 1)
+                    ?.let { start + it }
                     ?: end
                 val wordEnd = nextWordStart.coerceIn(wordStart, end)
                 LyricWord(

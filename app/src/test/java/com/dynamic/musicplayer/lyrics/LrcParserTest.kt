@@ -181,4 +181,15 @@ class LrcParserTest {
         assertEquals(1_500L, lyrics.lines[0].words[0].startMs)
         assertEquals(2_000L, lyrics.lines[0].words[1].startMs)
     }
+
+    @Test
+    fun supportsRelativeWordTags() {
+        val lyrics = LrcParser.parse(
+            "[00:12.00]<00:00.50>Hello <00:01.00>world",
+            durationMs = 20_000L,
+        )
+
+        assertEquals(12_500L, lyrics.lines[0].words[0].startMs)
+        assertEquals(13_000L, lyrics.lines[0].words[1].startMs)
+    }
 }
