@@ -50,7 +50,7 @@ class PlaybackService : MediaSessionService() {
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             refreshTrack(mediaItem)
-            renderOverlay()
+            syncOverlay()
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -119,7 +119,7 @@ class PlaybackService : MediaSessionService() {
         settings = SettingsRepository(this)
         overlay = OverlayController(this, settings)
         lyrics = LyricsCoordinator(this, serviceScope).also {
-            it.onChanged = { renderOverlay() }
+            it.onChanged = { syncOverlay() }
         }
 
         player = ExoPlayer.Builder(this)
@@ -226,8 +226,13 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun syncOverlay() {
+        val lyrics = LyricsState.state.value.lyrics
+        val hasLyrics = lyrics != null && lyrics.lines.isNotEmpty()
+        val hasQueue = player.mediaItemCount > 0 && player.currentMediaItem != null
         val shouldShow = settings.overlayEnabled &&
             screenOn &&
+            hasQueue &&
+            hasLyrics &&
             Settings.canDrawOverlays(this)
 
         if (shouldShow) {
@@ -268,15 +273,13 @@ class PlaybackService : MediaSessionService() {
         if (currentLyrics != null && currentLyrics.lines.isNotEmpty()) {
             val index = currentLyrics.indexAt(position)
             val current = currentLyrics.lines.getOrNull(index)
-            val next = currentLyrics.lines.getOrNull(index + 1)
             val words = current?.words.orEmpty().map { word ->
                 OverlayWord(text = word.text, progress = word.progressAt(position))
             }
 
             overlay.update(
                 OverlayContent(
-                    current = current?.text ?: "♪",
-                    next = next?.text.orEmpty(),
+                    current = current?.text.orEmpty(),
                     words = words,
                     footer = if (index < 0) state.title else "",
                 ),
@@ -290,12 +293,7 @@ class PlaybackService : MediaSessionService() {
             }
             overlay.update(
                 OverlayContent(
-                    current = if (currentLyrics != null) {
-                        "Instrumental"
-                    } else {
-                        state.title.ifBlank { "♪" }
-                    },
-                    next = "",
+                    current = if (currentLyrics != null) "Instrumental" else "",
                     words = emptyList(),
                     footer = footer,
                 ),

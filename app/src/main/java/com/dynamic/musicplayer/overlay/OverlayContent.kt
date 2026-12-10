@@ -7,7 +7,6 @@ data class OverlayWord(
 
 data class OverlayContent(
     val current: String = "",
-    val next: String = "",
     val words: List<OverlayWord> = emptyList(),
     val footer: String = "",
 )

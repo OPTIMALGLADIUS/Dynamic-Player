@@ -40,6 +40,10 @@ The APK is signed with the runner's debug key, so it can be sideloaded directly.
 4. Turn on **Floating lyrics**.
 5. Optionally add the **Lyrics overlay** Quick Settings tile for one-tap access.
 
+The overlay appears only when a track is loaded **and** lyrics are available;
+it never shows a placeholder when nothing is playing. Only the line currently
+being sung is displayed, wrapped across multiple lines when needed.
+
 If a track has no synced lyrics, open the app and import a matching `.lrc`
 file while that track is playing; the overlay reloads immediately.
 
