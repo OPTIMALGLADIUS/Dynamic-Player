@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.lyrics
+package com.dynamic.musicplayer.lyrics
 
 data class TrackIdentity(
     val title: String,

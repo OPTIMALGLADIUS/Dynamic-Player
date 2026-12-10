@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.overlay
+package com.dynamic.musicplayer.overlay
 
 import android.content.Context
 import android.graphics.Canvas
@@ -19,6 +19,10 @@ class LyricsOverlayView(context: Context) : View(context) {
     private var activeText = ""
     private var nextText = ""
     private var footerText = ""
+
+    private var wordSynced = false
+    private var wordWidths = FloatArray(0)
+    private var wordSpaceWidth = 0f
 
     private val activePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -54,7 +58,8 @@ class LyricsOverlayView(context: Context) : View(context) {
     fun setContent(newContent: OverlayContent) {
         val textChanged = newContent.current != content.current ||
             newContent.next != content.next ||
-            newContent.footer != content.footer
+            newContent.footer != content.footer ||
+            newContent.words.map { it.text } != content.words.map { it.text }
         content = newContent
         if (textChanged) requestLayout() else invalidate()
     }
@@ -76,7 +81,33 @@ class LyricsOverlayView(context: Context) : View(context) {
         val maxTextWidth = (width - dp(40f)).coerceAtLeast(dp(80f))
 
         activePaint.textSize = sp(24f * fontScale)
-        activeText = fitText(currentText(), activePaint, maxTextWidth, sp(13f))
+        wordSynced = false
+        wordWidths = FloatArray(0)
+        wordSpaceWidth = 0f
+
+        val words = content.words
+        if (words.isNotEmpty()) {
+            val text = words.joinToString(" ") { it.text }.trim()
+            var totalWidth = activePaint.measureText(text)
+            if (totalWidth > maxTextWidth) {
+                val scaledSize = (activePaint.textSize * maxTextWidth / totalWidth)
+                    .coerceAtLeast(sp(13f))
+                activePaint.textSize = scaledSize
+                totalWidth = activePaint.measureText(text)
+            }
+            if (totalWidth <= maxTextWidth) {
+                activeText = text
+                wordSynced = true
+                wordSpaceWidth = activePaint.measureText(" ")
+                wordWidths = FloatArray(words.size) { index ->
+                    activePaint.measureText(words[index].text)
+                }
+            } else {
+                activeText = ellipsize(text, activePaint, maxTextWidth)
+            }
+        } else {
+            activeText = fitText(currentText(), activePaint, maxTextWidth, sp(13f))
+        }
         dimPaint.textSize = activePaint.textSize
 
         nextPaint.textSize = sp(14f * fontScale)
@@ -103,19 +134,24 @@ class LyricsOverlayView(context: Context) : View(context) {
         val textLeft = widthPx / 2f - textWidth / 2f
         var baseline = dp(12f) - activePaint.fontMetrics.ascent
 
-        canvas.drawText(text, widthPx / 2f, baseline, dimPaint)
+        if (wordSynced) {
+            canvas.drawText(text, widthPx / 2f, baseline, dimPaint)
 
-        val progress = content.progress.coerceIn(0f, 1f)
-        if (progress > 0f) {
-            canvas.save()
-            canvas.clipRect(
-                textLeft,
-                baseline + activePaint.fontMetrics.ascent - dp(2f),
-                textLeft + textWidth * progress,
-                baseline + activePaint.fontMetrics.descent + dp(2f),
-            )
+            val filledWidth = computeFilledWidth()
+            if (filledWidth > 0f) {
+                canvas.save()
+                canvas.clipRect(
+                    textLeft,
+                    baseline + activePaint.fontMetrics.ascent - dp(2f),
+                    textLeft + filledWidth.coerceAtMost(textWidth),
+                    baseline + activePaint.fontMetrics.descent + dp(2f),
+                )
+                canvas.drawText(text, widthPx / 2f, baseline, activePaint)
+                canvas.restore()
+            }
+        } else {
+            // Line-synced (or plain) lyrics are shown as a whole line.
             canvas.drawText(text, widthPx / 2f, baseline, activePaint)
-            canvas.restore()
         }
 
         var cursor = dp(12f) + textHeight(activePaint)
@@ -132,6 +168,27 @@ class LyricsOverlayView(context: Context) : View(context) {
         }
     }
 
+    /**
+     * Width, in pixels, of the part of the line that has been sung.
+     * Completed words are filled fully and the current word fills smoothly.
+     */
+    private fun computeFilledWidth(): Float {
+        if (wordWidths.isEmpty()) return 0f
+
+        var filled = 0f
+        for (index in wordWidths.indices) {
+            if (index > 0) filled += wordSpaceWidth
+            val progress = content.words.getOrNull(index)?.progress?.coerceIn(0f, 1f) ?: 0f
+            if (progress >= 1f) {
+                filled += wordWidths[index]
+            } else {
+                filled += wordWidths[index] * progress
+                break
+            }
+        }
+        return filled
+    }
+
     private fun currentText(): String = content.current.ifBlank { "♪" }
 
     private fun fitText(text: String, paint: Paint, maxWidth: Float, minSize: Float): String {
@@ -142,8 +199,7 @@ class LyricsOverlayView(context: Context) : View(context) {
         paint.textSize = max(minSize, originalSize * maxWidth / paint.measureText(text))
         if (paint.measureText(text) <= maxWidth) return text
 
-        return TextUtils.ellipsize(text, TextPaint(paint), maxWidth, TextUtils.TruncateAt.END)
-            .toString()
+        return ellipsize(text, paint, maxWidth)
     }
 
     private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {

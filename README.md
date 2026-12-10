@@ -12,6 +12,9 @@ media service.
 - Media session with notification and lock-screen controls
 - Synced lyrics from [LRCLIB](https://lrclib.net) with on-device caching
 - Manual `.lrc` import for the current track (works offline)
+- Word-by-word karaoke sync from enhanced LRC (`<mm:ss.xx>` tags), in the
+  overlay and the in-app lyric view
+- Plain line display when a file only has line-level timestamps (no fake fill)
 - Karaoke-style line fill in the floating overlay
 - Quick Settings tile and in-app switch to toggle the overlay
 - Overlay position, text size, opacity, and timing offset settings
@@ -40,6 +43,19 @@ The APK is signed with the runner's debug key, so it can be sideloaded directly.
 If a track has no synced lyrics, open the app and import a matching `.lrc`
 file while that track is playing; the overlay reloads immediately.
 
+## Word-synced lyrics
+
+Enhanced LRC puts a timestamp before every word:
+
+```
+[00:12.00]<00:12.00>Hello <00:12.50>big <00:13.00>world
+```
+
+Import such a file for the current track and both the overlay and the in-app
+lyric view highlight each word as it is sung. Files without `<mm:ss.xx>` word
+tags are displayed as plain lines (no estimated fill). LRCLIB serves
+line-level lyrics, so word-by-word sync comes from imported `.lrc` files.
+
 ## Limitations
 
 - Force-stopping the app (Settings > Force stop) kills playback and the overlay.
@@ -47,7 +63,9 @@ file while that track is playing; the overlay reloads immediately.
 - Lock-screen overlay behavior varies by OEM and is best-effort.
 - Some OEM skins require disabling battery optimization for reliable background
   playback.
-- Lyrics are line-synced; word-level timing is not parsed yet.
+- Lyrics are line-synced by default. Word-level highlighting appears only when
+  the `.lrc` file contains enhanced `<mm:ss.xx>` word tags; line-only files are
+  shown as plain lines instead of an estimated fill.
 - The overlay is intentionally non-interactive so it never steals touches.
 
 ## Architecture

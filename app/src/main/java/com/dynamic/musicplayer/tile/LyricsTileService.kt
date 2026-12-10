@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.tile
+package com.dynamic.musicplayer.tile
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -6,10 +6,10 @@ import android.os.Build
 import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import com.optimalgladius.dynamicplayer.MainActivity
-import com.optimalgladius.dynamicplayer.R
-import com.optimalgladius.dynamicplayer.overlay.SettingsRepository
-import com.optimalgladius.dynamicplayer.playback.ACTION_SYNC_OVERLAY
+import com.dynamic.musicplayer.MainActivity
+import com.dynamic.musicplayer.R
+import com.dynamic.musicplayer.overlay.SettingsRepository
+import com.dynamic.musicplayer.playback.ACTION_SYNC_OVERLAY
 
 class LyricsTileService : TileService() {
 

@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.lyrics
+package com.dynamic.musicplayer.lyrics
 
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope

@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.overlay
+package com.dynamic.musicplayer.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat

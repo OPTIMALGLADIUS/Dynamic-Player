@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.ui
+package com.dynamic.musicplayer.ui
 
 import android.Manifest
 import android.content.Intent
@@ -62,10 +62,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -74,11 +79,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.optimalgladius.dynamicplayer.lyrics.LyricsState
-import com.optimalgladius.dynamicplayer.lyrics.LyricsStatus
-import com.optimalgladius.dynamicplayer.overlay.SettingsRepository
-import com.optimalgladius.dynamicplayer.playback.ACTION_SYNC_OVERLAY
-import com.optimalgladius.dynamicplayer.playback.PlayerViewModel
+import com.dynamic.musicplayer.lyrics.LyricsState
+import com.dynamic.musicplayer.lyrics.LyricsStatus
+import com.dynamic.musicplayer.lyrics.LyricLine
+import com.dynamic.musicplayer.overlay.SettingsRepository
+import com.dynamic.musicplayer.playback.ACTION_SYNC_OVERLAY
+import com.dynamic.musicplayer.playback.PlayerViewModel
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -183,6 +189,9 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
     val currentLine = lines.getOrNull(lyricIndex)
     val previousLine = lines.getOrNull(lyricIndex - 1)
     val nextLine = lines.getOrNull(lyricIndex + 1)
+    val currentWordProgress = currentLine?.words.orEmpty().map { word ->
+        word.progressAt(lyricPosition)
+    }
 
     Box(
         modifier = Modifier
@@ -437,7 +446,14 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = currentLine?.text ?: ui.title,
+                                text = annotatedLyricLine(
+                                    line = currentLine,
+                                    progress = currentWordProgress,
+                                    activeColor = MaterialTheme.colorScheme.primary,
+                                    upcomingColor = MaterialTheme.colorScheme.onSurface
+                                        .copy(alpha = 0.4f),
+                                    fallback = ui.title,
+                                ),
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
@@ -465,6 +481,9 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                                             "Line ${lyricIndex + 1} / ${lines.size}"
                                         },
                                     )
+                                    if (currentLine?.isWordSynced == true) {
+                                        append("  •  word-synced")
+                                    }
                                     lyricsState.message
                                         ?.takeIf { it.isNotBlank() }
                                         ?.let { append("  •  ").append(it) }
@@ -738,6 +757,30 @@ private fun PositionChip(
         onClick = onClick,
         label = { Text(label, fontSize = 12.sp) },
     )
+}
+
+private fun annotatedLyricLine(
+    line: LyricLine?,
+    progress: List<Float>,
+    activeColor: Color,
+    upcomingColor: Color,
+    fallback: String,
+): AnnotatedString {
+    if (line == null) return AnnotatedString(fallback)
+    if (line.words.isEmpty()) return AnnotatedString(line.text)
+
+    return buildAnnotatedString {
+        line.words.forEachIndexed { index, word ->
+            if (index > 0) append(" ")
+            val value = progress.getOrElse(index) { 0f }.coerceIn(0f, 1f)
+            val color = when {
+                value >= 1f -> activeColor
+                value > 0f -> lerp(upcomingColor, activeColor, value)
+                else -> upcomingColor
+            }
+            withStyle(SpanStyle(color = color)) { append(word.text) }
+        }
+    }
 }
 
 private fun formatTime(ms: Long): String {

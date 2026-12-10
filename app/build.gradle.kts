@@ -7,12 +7,12 @@ plugins {
 }
 
 android {
-    namespace = "com.optimalgladius.dynamicplayer"
+    namespace = "com.dynamic.musicplayer"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "com.optimalgladius.dynamicplayer"
+        applicationId = "com.dynamic.musicplayer"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.playback
+package com.dynamic.musicplayer.playback
 
 import android.app.Application
 import android.content.ComponentName
@@ -17,8 +17,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.optimalgladius.dynamicplayer.lyrics.LyricsRepository
-import com.optimalgladius.dynamicplayer.lyrics.TrackIdentity
+import com.dynamic.musicplayer.lyrics.LyricsRepository
+import com.dynamic.musicplayer.lyrics.TrackIdentity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -223,7 +223,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         it.copy(positionMs = mediaController.currentPosition.coerceAtLeast(0L))
                     }
                 }
-                delay(200L)
+                delay(100L)
             }
         }
     }

@@ -1,6 +1,7 @@
-package com.optimalgladius.dynamicplayer.lyrics
+package com.dynamic.musicplayer.lyrics
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,8 +84,7 @@ class LrcParserTest {
     }
 
     @Test
-    fun indexAtFindsActiveLine() {
-        val lyrics = LrcParser.parse(
+    fun indexAtFindsActiveLine() {        val lyrics = LrcParser.parse(
             """
                 [00:01.00]One
                 [00:05.00]Two
@@ -99,5 +99,86 @@ class LrcParserTest {
         assertEquals(2, lyrics.indexAt(60_000L))
         assertEquals("Two", lyrics.lineAt(5_500L)?.text)
         assertNull(lyrics.lineAt(0L))
+    }
+
+    @Test
+    fun parsesWordLevelTimings() {
+        val lyrics = LrcParser.parse(
+            "[00:12.00]<00:12.00>Hello <00:12.50>big <00:13.00>world",
+            durationMs = 15_000L,
+        )
+
+        assertEquals(1, lyrics.lines.size)
+        val line = lyrics.lines[0]
+        assertTrue(line.isWordSynced)
+        assertTrue(lyrics.hasWordSync)
+        assertEquals("Hello big world", line.text)
+        assertEquals(3, line.words.size)
+        assertEquals(12_000L, line.words[0].startMs)
+        assertEquals(12_500L, line.words[0].endMs)
+        assertEquals(12_500L, line.words[1].startMs)
+        assertEquals(13_000L, line.words[1].endMs)
+        assertEquals(15_000L, line.words[2].endMs)
+
+        assertEquals(0f, line.words[0].progressAt(11_000L), 0.001f)
+        assertEquals(0.5f, line.words[0].progressAt(12_250L), 0.001f)
+        assertEquals(1f, line.words[0].progressAt(13_000L), 0.001f)
+    }
+
+    @Test
+    fun plainLinesHaveNoWordTimings() {
+        val lyrics = LrcParser.parse(
+            """
+                [00:01.00]Plain line
+                [00:04.00]Another line
+            """.trimIndent(),
+        )
+
+        assertEquals(2, lyrics.lines.size)
+        assertTrue(lyrics.lines.all { it.words.isEmpty() })
+        assertFalse(lyrics.hasWordSync)
+    }
+
+    @Test
+    fun mixedLinesKeepWordTimingsOnlyWherePresent() {
+        val lyrics = LrcParser.parse(
+            """
+                [00:01.00]Plain line
+                [00:04.00]<00:04.00>Word <00:04.50>synced
+            """.trimIndent(),
+        )
+
+        assertEquals(2, lyrics.lines.size)
+        assertFalse(lyrics.lines[0].isWordSynced)
+        assertTrue(lyrics.lines[1].isWordSynced)
+        assertEquals("Word synced", lyrics.lines[1].text)
+        assertTrue(lyrics.hasWordSync)
+    }
+
+    @Test
+    fun repeatedTimestampsDuplicateWordTimings() {
+        val lyrics = LrcParser.parse(
+            "[00:01.00][00:11.00]<00:01.00>Hello <00:01.50>world",
+            durationMs = 20_000L,
+        )
+
+        assertEquals(2, lyrics.lines.size)
+        assertEquals(1_000L, lyrics.lines[0].words[0].startMs)
+        assertEquals(1_500L, lyrics.lines[0].words[1].startMs)
+        assertEquals(11_000L, lyrics.lines[1].words[0].startMs)
+        assertEquals(11_500L, lyrics.lines[1].words[1].startMs)
+    }
+
+    @Test
+    fun wordOffsetTagIsApplied() {
+        val lyrics = LrcParser.parse(
+            """
+                [offset:500]
+                [00:01.00]<00:01.00>Hello <00:01.50>world
+            """.trimIndent(),
+        )
+
+        assertEquals(1_500L, lyrics.lines[0].words[0].startMs)
+        assertEquals(2_000L, lyrics.lines[0].words[1].startMs)
     }
 }

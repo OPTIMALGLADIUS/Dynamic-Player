@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer
+package com.dynamic.musicplayer
 
 import android.graphics.Color
 import android.os.Bundle
@@ -6,8 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.optimalgladius.dynamicplayer.ui.DynamicPlayerTheme
-import com.optimalgladius.dynamicplayer.ui.PlayerScreen
+import com.dynamic.musicplayer.ui.DynamicPlayerTheme
+import com.dynamic.musicplayer.ui.PlayerScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

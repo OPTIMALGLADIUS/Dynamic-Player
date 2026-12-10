@@ -1,4 +1,4 @@
-package com.optimalgladius.dynamicplayer.playback
+package com.dynamic.musicplayer.playback
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -16,14 +16,15 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
-import com.optimalgladius.dynamicplayer.MainActivity
-import com.optimalgladius.dynamicplayer.lyrics.LyricsCoordinator
-import com.optimalgladius.dynamicplayer.lyrics.LyricsState
-import com.optimalgladius.dynamicplayer.lyrics.LyricsStatus
-import com.optimalgladius.dynamicplayer.lyrics.TrackIdentity
-import com.optimalgladius.dynamicplayer.overlay.OverlayContent
-import com.optimalgladius.dynamicplayer.overlay.OverlayController
-import com.optimalgladius.dynamicplayer.overlay.SettingsRepository
+import com.dynamic.musicplayer.MainActivity
+import com.dynamic.musicplayer.lyrics.LyricsCoordinator
+import com.dynamic.musicplayer.lyrics.LyricsState
+import com.dynamic.musicplayer.lyrics.LyricsStatus
+import com.dynamic.musicplayer.lyrics.TrackIdentity
+import com.dynamic.musicplayer.overlay.OverlayContent
+import com.dynamic.musicplayer.overlay.OverlayWord
+import com.dynamic.musicplayer.overlay.OverlayController
+import com.dynamic.musicplayer.overlay.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -268,19 +269,15 @@ class PlaybackService : MediaSessionService() {
             val index = currentLyrics.indexAt(position)
             val current = currentLyrics.lines.getOrNull(index)
             val next = currentLyrics.lines.getOrNull(index + 1)
-            val progress = if (current != null) {
-                ((position - current.startMs).toFloat() /
-                    (current.endMs - current.startMs).coerceAtLeast(1L).toFloat())
-                    .coerceIn(0f, 1f)
-            } else {
-                0f
+            val words = current?.words.orEmpty().map { word ->
+                OverlayWord(text = word.text, progress = word.progressAt(position))
             }
 
             overlay.update(
                 OverlayContent(
                     current = current?.text ?: "♪",
                     next = next?.text.orEmpty(),
-                    progress = progress,
+                    words = words,
                     footer = if (index < 0) state.title else "",
                 ),
             )
@@ -299,7 +296,7 @@ class PlaybackService : MediaSessionService() {
                         state.title.ifBlank { "♪" }
                     },
                     next = "",
-                    progress = 0f,
+                    words = emptyList(),
                     footer = footer,
                 ),
             )
