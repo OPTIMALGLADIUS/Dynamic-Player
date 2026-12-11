@@ -24,8 +24,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -91,13 +89,6 @@ jobs:
           echo "apk=$APK" >> "$GITHUB_OUTPUT"
           echo "checksum=$APK.sha256" >> "$GITHUB_OUTPUT"
 
-      - name: Attest debug APK provenance
-        if: github.event_name != 'pull_request'
-        uses: actions/attest@v4
-        continue-on-error: true
-        with:
-          subject-path: ${{ steps.stage-debug.outputs.apk }}
-
       - name: Upload debug APK (direct)
         uses: actions/upload-artifact@v7
         with:
@@ -129,8 +120,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -210,39 +199,7 @@ jobs:
             cat "$APK.sha256"
             echo '```'
             echo "Signing certificate SHA-256: \`$EXPECTED_CERT_SHA256\`"
-            echo ""
-            echo "Verify provenance: \`gh attestation verify <apk> --repo $GITHUB_REPOSITORY\`"
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Attest release APK provenance
-        id: attest-release
-        uses: actions/attest@v4
-        continue-on-error: true
-        with:
-          subject-path: ${{ steps.stage-release.outputs.apk }}
-
-      - name: Retry release APK attestation
-        id: attest-release-retry
-        if: steps.attest-release.outcome == 'failure'
-        uses: actions/attest@v4
-        continue-on-error: true
-        with:
-          subject-path: ${{ steps.stage-release.outputs.apk }}
-
-      - name: Verify build provenance attestation
-        if: steps.attest-release.outcome == 'success' || steps.attest-release-retry.outcome == 'success'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify "${{ steps.stage-release.outputs.apk }}" --repo "$GITHUB_REPOSITORY"
-
-      - name: Report attestation outage
-        if: steps.attest-release.outcome == 'failure' && steps.attest-release-retry.outcome == 'failure'
-        shell: bash
-        run: |
-          echo "::warning::Sigstore could not record build provenance. The APK signature, pinned certificate, and SHA-256 checksum were still verified."
-          echo "### Provenance attestation unavailable" >> "$GITHUB_STEP_SUMMARY"
-          echo "The signature and checksum checks passed, but the Sigstore transparency log was unavailable. Re-run this workflow to retry the attestation." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed APK (direct)
         uses: actions/upload-artifact@v7

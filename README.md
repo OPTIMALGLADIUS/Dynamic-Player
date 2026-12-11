@@ -50,15 +50,13 @@ ones. Debug APKs from CI use an ephemeral debug key and are for testing only.
 
 ## Verify your download
 
-Each CI build publishes a matching `.sha256` checksum and a signed build
-provenance attestation. The checksum and the pinned signing certificate are
-always checked; the attestation is retried if GitHub's transparency log is
-temporarily unavailable. With the [GitHub CLI](https://cli.github.com) and the
-Android SDK build-tools installed:
+Each CI build publishes a matching `.sha256` checksum. The APK is verified with
+`apksigner`, and its signer certificate is checked against the pinned
+fingerprint before the artifact is published. With the Android SDK build-tools
+installed:
 
 ```bash
 sha256sum -c dynamic-player-v0.1.0.apk.sha256
-gh attestation verify dynamic-player-v0.1.0.apk --repo OPTIMALGLADIUS/Dynamic-Player
 apksigner verify --print-certs dynamic-player-v0.1.0.apk
 ```
 
@@ -119,8 +117,7 @@ local signed release, provide a keystore through `keystore.properties`
 
 The CI workflow runs unit tests and publishes a debug APK with its checksum on
 every push. Tagged builds and manual runs also build the signed release APK,
-verify its signature and certificate, generate a SHA-256 checksum, and attach a
-GitHub build provenance attestation.
+verify its signature and certificate, and publish a SHA-256 checksum next to it.
 
 ## Project layout
 
