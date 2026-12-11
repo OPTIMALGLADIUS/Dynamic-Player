@@ -1,18 +1,17 @@
 package com.dynamic.musicplayer.online
 
 /**
- * A track that can be streamed from the Audius public catalog.
+ * A track that can be streamed from YouTube Music.
  *
- * [streamUrl] points at Audius' streaming endpoint. It answers with a redirect
- * to a short-lived signed media URL, so it must be resolved when playback
- * starts rather than being cached long-term.
+ * [videoId] is the YouTube video id. The playable media URL is resolved when
+ * playback starts, because YouTube's CDN links are short-lived and tied to the
+ * requesting client.
  */
 data class OnlineTrack(
-    val id: String,
+    val videoId: String,
     val title: String,
     val artist: String,
-    val genre: String,
+    val album: String,
     val durationMs: Long,
     val artworkUrl: String?,
-    val streamUrl: String,
 )

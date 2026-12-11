@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 
 data class OnlineMusicUiState(
     val query: String = "",
-    val heading: String = "Trending on Audius",
+    val heading: String = "Trending on YouTube Music",
     val results: List<OnlineTrack> = emptyList(),
     val loading: Boolean = false,
     val error: String? = null,
@@ -20,8 +20,6 @@ data class OnlineMusicUiState(
 )
 
 class OnlineMusicViewModel : ViewModel() {
-
-    private val client = AudiusClient()
 
     private val _state = MutableStateFlow(OnlineMusicUiState())
     val state: StateFlow<OnlineMusicUiState> = _state.asStateFlow()
@@ -41,12 +39,12 @@ class OnlineMusicViewModel : ViewModel() {
         if (query.isEmpty()) {
             loadTrending()
         } else {
-            load("Results for \"$query\"") { client.search(query) }
+            load("Results for \"$query\"") { YouTubeMusicClient.search(query) }
         }
     }
 
     fun loadTrending() {
-        load("Trending on Audius") { client.trending() }
+        load("Trending on YouTube Music") { YouTubeMusicClient.home() }
     }
 
     fun refresh() {
@@ -54,7 +52,7 @@ class OnlineMusicViewModel : ViewModel() {
         if (query.isEmpty()) {
             loadTrending()
         } else {
-            load("Results for \"$query\"") { client.search(query) }
+            load("Results for \"$query\"") { YouTubeMusicClient.search(query) }
         }
     }
 
@@ -92,7 +90,8 @@ class OnlineMusicViewModel : ViewModel() {
                     _state.update {
                         it.copy(
                             loading = false,
-                            error = "Could not reach Audius. Check your connection and try again.",
+                            error = "Could not reach YouTube Music. " +
+                                "Check your connection and try again.",
                         )
                     }
                 },

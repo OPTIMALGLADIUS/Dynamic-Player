@@ -20,6 +20,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.dynamic.musicplayer.lyrics.LyricsRepository
 import com.dynamic.musicplayer.lyrics.TrackIdentity
 import com.dynamic.musicplayer.online.OnlineTrack
+import com.dynamic.musicplayer.online.YouTubeMusicClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -90,7 +91,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                                         ?.takeIf { it.isNotBlank() },
                                     isOnline = player.currentMediaItem
                                         ?.mediaId
-                                        ?.startsWith("audius:") == true,
+                                        ?.startsWith("${YouTubeMusicClient.SCHEME}:") == true,
                                     durationMs = resolveDuration(player),
                                     hasNext = player.hasNextMediaItem(),
                                     hasPrevious = player.hasPreviousMediaItem(),
@@ -193,7 +194,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         )
         mediaController.prepare()
         mediaController.play()
-        _ui.update { it.copy(notice = "Streaming from Audius") }
+        _ui.update { it.copy(notice = "Streaming from YouTube Music") }
     }
 
     fun importLyrics(uri: Uri) {
@@ -264,12 +265,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun OnlineTrack.toMediaItem(): MediaItem = MediaItem.Builder()
-        .setMediaId("audius:$id")
-        .setUri(streamUrl)
+        .setMediaId("${YouTubeMusicClient.SCHEME}:$videoId")
+        .setUri(YouTubeMusicClient.mediaUri(videoId))
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist(artist)
+                .setAlbumTitle(album.takeIf { it.isNotBlank() })
                 .setArtworkUri(artworkUrl?.let(Uri::parse))
                 .setDurationMs(durationMs)
                 .build(),

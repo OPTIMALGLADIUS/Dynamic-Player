@@ -82,7 +82,7 @@ fun OnlineMusicSection(
                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
                     )
                     Text(
-                        text = "Independent music, streamed from Audius",
+                        text = "YouTube Music catalog, streamed without an account",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                     )
@@ -175,7 +175,7 @@ fun OnlineMusicSection(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "Loading Audius…",
+                            text = "Loading YouTube Music…",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                         )
@@ -215,8 +215,9 @@ fun OnlineMusicSection(
             if (!state.loading && state.results.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Audio and artwork are provided by Audius. Online tracks need a " +
-                        "network connection; lyrics still come from LRCLIB or your own .lrc files.",
+                    text = "Audio and artwork come from YouTube Music. This is an unofficial " +
+                        "client. Online tracks need a network connection; lyrics still come " +
+                        "from LRCLIB or your own .lrc files.",
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
@@ -278,8 +279,8 @@ private fun OnlineTrackRow(
             Text(
                 text = buildString {
                     append(track.artist)
-                    if (track.genre.isNotBlank()) {
-                        append(" · ").append(track.genre)
+                    if (track.album.isNotBlank()) {
+                        append(" · ").append(track.album)
                     }
                 },
                 fontSize = 11.sp,

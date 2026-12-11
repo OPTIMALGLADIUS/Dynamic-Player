@@ -1,6 +1,6 @@
 # Dynamic Player
 
-**Version 0.3.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
+**Version 0.4.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
 
 Dynamic Player is a lightweight Android music player with synced lyrics that
 float over other apps. Play local files or stream independent music online,
@@ -10,8 +10,8 @@ swiped away.
 ## Features
 
 - Local audio playback through the system file picker (SAF), powered by Media3
-- Online search and streaming through the public [Audius](https://audius.co)
-  catalog — no account or API key
+- Online search and streaming from YouTube Music through its public InnerTube
+  API — no account, API key, or YouTube app required
 - Media session with notification and lock-screen controls
 - Synced lyrics from [LRCLIB](https://lrclib.net), cached on device
 - Manual `.lrc` import for the current track, fully offline
@@ -58,8 +58,8 @@ fingerprint before the artifact is published. With the Android SDK build-tools
 installed:
 
 ```bash
-sha256sum -c dynamic-player-v0.3.0.apk.sha256
-apksigner verify --print-certs dynamic-player-v0.3.0.apk
+sha256sum -c dynamic-player-v0.4.0.apk.sha256
+apksigner verify --print-certs dynamic-player-v0.4.0.apk
 ```
 
 The release signing certificate SHA-256 fingerprint is:
@@ -74,7 +74,7 @@ signed with a different key, so it stays constant across releases.
 ## Using the app
 
 1. Tap **Pick music** and choose one or more audio files, or tap a track in
-   **Online music** to start streaming from Audius.
+   **Online music** to start streaming from YouTube Music.
 2. Start playback.
 3. Allow **Display over other apps** when asked.
 4. Turn on **Floating lyrics**.
@@ -88,18 +88,25 @@ that track is playing; the overlay updates immediately.
 
 ## Online music
 
-The **Online music** card searches the public Audius catalog, which hosts
-independent artists and is free to stream without an account. Trending tracks
-load first; enter a song or artist and press search to browse results. Tapping a
-result queues the visible results and starts playback, so next/previous and the
-media notification work as usual.
+The **Online music** card searches and streams the YouTube Music catalog
+through InnerTube, the endpoint used by the YouTube Music web client.
+Trending tracks load first; enter a song or artist and press search to browse
+results. Tapping a result queues the visible results and starts playback, so
+next/previous, the media notification, and lock-screen controls work as usual.
+
+This is an **unofficial client**. It needs no Google account, and it only reads
+public catalog data and resolves public stream URLs. Stream links are resolved
+when a track starts, because YouTube's CDN URLs are short-lived.
 
 Online tracks behave like local tracks for lyrics: the app looks up synced
 lyrics on LRCLIB by title, artist, and duration, and you can import an `.lrc`
-file when nothing is found. Streaming needs a network connection, and the
-online catalog is Audius — not YouTube Music, Spotify, or Apple Music.
+file when nothing is found. Streaming needs a network connection. Downloaded
+or offline playback of online tracks is not supported.
 
-Audio and artwork in this section are provided by [Audius](https://audius.co).
+YouTube Music is a trademark of Google LLC. Dynamic Player is not affiliated
+with or endorsed by Google or YouTube. The private InnerTube API can change at
+any time, which may temporarily break online playback until the client is
+updated.
 
 ## Word-synced lyrics
 
@@ -142,7 +149,7 @@ Tagged builds attach the APK and checksum directly to the GitHub release.
 
 ```
 app/
-  online/     Audius search, streaming metadata, online search state
+  online/     YouTube Music InnerTube client, stream resolution, search state
   playback/   MediaSessionService, ExoPlayer, overlay ticker
   lyrics/     LRC parser, LRCLIB client and cache, sync coordinator
   overlay/    WindowManager overlay, karaoke view, settings
@@ -151,8 +158,8 @@ app/
 ```
 
 The LRC parser and timing logic are plain Kotlin with no Android dependencies
-and are covered by JVM unit tests. Audius response parsing is also unit-tested
-without Android.
+and are covered by JVM unit tests. YouTube Music/InnerTube response parsing and
+stream selection are also unit-tested without Android.
 
 ## Limitations
 
@@ -162,11 +169,19 @@ without Android.
 - Some vendors require disabling battery optimization for reliable background
   playback.
 - The overlay is non-interactive by design, so it never steals touches.
-- Online playback needs a network connection. Audius tracks are independent
-  releases, so a song you know from a major streaming service may not be there.
+- Online playback needs a network connection. It uses YouTube Music's private
+  InnerTube API, so it is unofficial and can break when YouTube changes its
+  client. Availability follows the public YouTube Music catalog.
 - Online lyrics depend on LRCLIB having a match; importing an `.lrc` file is
   always available as a fallback.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Dynamic Player is free software licensed under the **GNU General Public License
+v3.0** (GPL-3.0). See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+The project was previously MIT-licensed. It moved to GPL-3.0 because the online
+playback approach and parts of the InnerTube client were implemented with
+reference to [Echo Music](https://github.com/EchoMusicApp/Echo-Music), which is
+GPL-3.0. YouTube Music is a trademark of Google LLC; this project is not
+affiliated with or endorsed by Google or YouTube.

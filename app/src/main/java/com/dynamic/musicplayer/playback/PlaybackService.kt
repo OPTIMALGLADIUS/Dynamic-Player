@@ -13,11 +13,15 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.dynamic.musicplayer.MainActivity
 import com.dynamic.musicplayer.lyrics.LyricsCoordinator
+import com.dynamic.musicplayer.online.YouTubeMusicClient
 import com.dynamic.musicplayer.lyrics.LyricsState
 import com.dynamic.musicplayer.lyrics.LyricsStatus
 import com.dynamic.musicplayer.lyrics.TrackIdentity
@@ -122,7 +126,28 @@ class PlaybackService : MediaSessionService() {
             it.onChanged = { syncOverlay() }
         }
 
+        // Online tracks carry a `ytmusic://track/<videoId>` URI. The real CDN
+        // URL is resolved only when ExoPlayer opens the stream, so the queue can
+        // be built instantly and each link stays fresh.
+        val resolvingDataSource = ResolvingDataSource.Factory(
+            DefaultDataSource.Factory(this),
+        ) { dataSpec ->
+            val ref = YouTubeMusicClient.mediaRef(dataSpec.uri.toString())
+            if (ref == null) {
+                dataSpec
+            } else {
+                dataSpec
+                    .buildUpon()
+                    .setUri(YouTubeMusicClient.resolveStreamUrl(ref.videoId))
+                    .build()
+            }
+        }
+
+        val mediaSourceFactory = DefaultMediaSourceFactory(this)
+            .setDataSourceFactory(resolvingDataSource)
+
         player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)

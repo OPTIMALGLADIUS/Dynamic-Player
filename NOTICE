@@ -1,0 +1,26 @@
+Dynamic Player
+Copyright (C) 2026 OPTIMALGLADIUS
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+Third-party notices
+-------------------
+
+The YouTube Music / InnerTube client in
+`app/src/main/java/com/dynamic/musicplayer/online/` was implemented with
+reference to Echo Music (https://github.com/EchoMusicApp/Echo-Music), which is
+licensed under the GNU General Public License v3.0.
+
+YouTube Music and YouTube are trademarks of Google LLC. Dynamic Player is an
+unofficial client and is not affiliated with, endorsed by, or sponsored by
+Google, YouTube, or Echo Music.

@@ -311,8 +311,8 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
             )
             Text(
                 text = when {
-                    ui.artist.isBlank() -> "Choose local files or stream from Audius"
-                    ui.isOnline -> "${ui.artist} · Audius"
+                    ui.artist.isBlank() -> "Choose local files or stream from YouTube Music"
+                    ui.isOnline -> "${ui.artist} · YouTube Music"
                     else -> ui.artist
                 },
                 fontSize = 14.sp,
@@ -413,7 +413,7 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                 }
             } else {
                 Text(
-                    text = "No queue yet — pick local files or stream from Audius below.",
+                    text = "No queue yet — pick local files or stream from YouTube Music below.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 )
