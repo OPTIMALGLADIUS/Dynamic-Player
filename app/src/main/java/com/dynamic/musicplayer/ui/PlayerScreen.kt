@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -79,6 +80,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.dynamic.musicplayer.lyrics.LyricsState
 import com.dynamic.musicplayer.lyrics.LyricsStatus
 import com.dynamic.musicplayer.lyrics.LyricLine
@@ -279,12 +281,22 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                    modifier = Modifier.size(88.dp),
-                )
+                val artwork = ui.artworkUrl
+                if (artwork != null) {
+                    AsyncImage(
+                        model = artwork,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                        modifier = Modifier.size(88.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.height(20.dp))
@@ -298,7 +310,11 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = ui.artist.ifBlank { "Choose audio files to start" },
+                text = when {
+                    ui.artist.isBlank() -> "Choose local files or stream from Audius"
+                    ui.isOnline -> "${ui.artist} · Audius"
+                    else -> ui.artist
+                },
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -397,7 +413,7 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                 }
             } else {
                 Text(
-                    text = "No queue yet — pick some local audio files.",
+                    text = "No queue yet — pick local files or stream from Audius below.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 )
@@ -506,6 +522,12 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                     }
                 }
             }
+
+            Spacer(Modifier.height(16.dp))
+
+            OnlineMusicSection(
+                onPlay = { tracks, index -> vm.playOnlineQueue(tracks, index) },
+            )
 
             Spacer(Modifier.height(16.dp))
 

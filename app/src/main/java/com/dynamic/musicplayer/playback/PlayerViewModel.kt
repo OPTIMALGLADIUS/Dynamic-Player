@@ -19,6 +19,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.dynamic.musicplayer.lyrics.LyricsRepository
 import com.dynamic.musicplayer.lyrics.TrackIdentity
+import com.dynamic.musicplayer.online.OnlineTrack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,6 +36,8 @@ data class PlayerUiState(
     val isPlaying: Boolean = false,
     val title: String = "Nothing playing",
     val artist: String = "",
+    val artworkUrl: String? = null,
+    val isOnline: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val hasNext: Boolean = false,
@@ -68,20 +71,26 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     mediaController.addListener(object : Player.Listener {
                         override fun onEvents(player: Player, events: Player.Events) {
                             _ui.update { current ->
+                                val metadata = player.currentMediaItem?.mediaMetadata
                                 current.copy(
                                     connected = true,
                                     isPlaying = player.isPlaying,
-                                    title = player.currentMediaItem
-                                        ?.mediaMetadata
+                                    title = metadata
                                         ?.title
                                         ?.toString()
                                         ?.takeIf { it.isNotBlank() }
                                         ?: "Nothing playing",
-                                    artist = player.currentMediaItem
-                                        ?.mediaMetadata
+                                    artist = metadata
                                         ?.artist
                                         ?.toString()
                                         .orEmpty(),
+                                    artworkUrl = metadata
+                                        ?.artworkUri
+                                        ?.toString()
+                                        ?.takeIf { it.isNotBlank() },
+                                    isOnline = player.currentMediaItem
+                                        ?.mediaId
+                                        ?.startsWith("audius:") == true,
                                     durationMs = resolveDuration(player),
                                     hasNext = player.hasNextMediaItem(),
                                     hasPrevious = player.hasPreviousMediaItem(),
@@ -168,6 +177,25 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun playOnlineQueue(tracks: List<OnlineTrack>, startIndex: Int) {
+        if (tracks.isEmpty()) return
+        val mediaController = controller
+        if (mediaController == null) {
+            _ui.update { it.copy(notice = "Player is still starting — try again") }
+            return
+        }
+
+        val start = startIndex.coerceIn(0, tracks.lastIndex)
+        mediaController.setMediaItems(
+            tracks.map { it.toMediaItem() },
+            start,
+            0L,
+        )
+        mediaController.prepare()
+        mediaController.play()
+        _ui.update { it.copy(notice = "Streaming from Audius") }
+    }
+
     fun importLyrics(uri: Uri) {
         viewModelScope.launch {
             val context = getApplication<Application>()
@@ -234,6 +262,19 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val metadataDuration = player.currentMediaItem?.mediaMetadata?.durationMs ?: 0L
         return metadataDuration.coerceAtLeast(0L)
     }
+
+    private fun OnlineTrack.toMediaItem(): MediaItem = MediaItem.Builder()
+        .setMediaId("audius:$id")
+        .setUri(streamUrl)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title)
+                .setArtist(artist)
+                .setArtworkUri(artworkUrl?.let(Uri::parse))
+                .setDurationMs(durationMs)
+                .build(),
+        )
+        .build()
 
     private fun buildMediaItem(context: Context, uri: Uri): MediaItem? {
         val retriever = MediaMetadataRetriever()
