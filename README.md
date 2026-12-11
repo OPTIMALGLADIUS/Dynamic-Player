@@ -51,7 +51,9 @@ ones. Debug APKs from CI use an ephemeral debug key and are for testing only.
 ## Verify your download
 
 Each CI build publishes a matching `.sha256` checksum and a signed build
-provenance attestation. With the [GitHub CLI](https://cli.github.com) and the
+provenance attestation. The checksum and the pinned signing certificate are
+always checked; the attestation is retried if GitHub's transparency log is
+temporarily unavailable. With the [GitHub CLI](https://cli.github.com) and the
 Android SDK build-tools installed:
 
 ```bash
