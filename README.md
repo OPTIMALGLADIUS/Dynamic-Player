@@ -1,6 +1,6 @@
 # Dynamic Player
 
-**Version 0.4.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
+**Version 0.4.1** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
 
 Dynamic Player is a lightweight Android music player with synced lyrics that
 float over other apps. Play local files or stream independent music online,
@@ -58,8 +58,8 @@ fingerprint before the artifact is published. With the Android SDK build-tools
 installed:
 
 ```bash
-sha256sum -c dynamic-player-v0.4.0.apk.sha256
-apksigner verify --print-certs dynamic-player-v0.4.0.apk
+sha256sum -c dynamic-player-v0.4.1.apk.sha256
+apksigner verify --print-certs dynamic-player-v0.4.1.apk
 ```
 
 The release signing certificate SHA-256 fingerprint is:

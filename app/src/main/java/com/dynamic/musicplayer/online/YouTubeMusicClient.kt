@@ -13,10 +13,10 @@ import java.util.concurrent.ConcurrentHashMap
  * Minimal YouTube Music client built on the public InnerTube endpoints.
  *
  * Search and browse use the `WEB_REMIX` client, which returns the normal
- * YouTube Music catalog. Stream URLs are resolved with the `ANDROID_VR`
- * client: with a visitor id it returns direct `googlevideo.com` URLs, so no
- * JavaScript signature deciphering is needed. `VISIONOS` is used as a fallback
- * if the VR response contains no usable formats.
+ * YouTube Music catalog. Stream URLs are resolved with `VISIONOS`, which returns
+ * direct `googlevideo.com` URLs for the whole file, so no JavaScript signature
+ * deciphering is needed. `ANDROID_VR` is used as a fallback if the VISIONOS
+ * response contains no usable formats.
  *
  * This is an unofficial client. It needs no account and only reads public
  * catalog data, but it can break when YouTube changes its private API.
@@ -32,7 +32,7 @@ object YouTubeMusicClient {
     private const val WEB_REMIX_CLIENT_ID = "67"
     private const val ANDROID_VR_VERSION = "1.65.10"
     private const val ANDROID_VR_CLIENT_ID = "28"
-    private const val VISIONOS_VERSION = "0.1"
+    private const val VISIONOS_VERSION = "1.02"
     private const val VISIONOS_CLIENT_ID = "101"
 
     private const val WEB_USER_AGENT =
@@ -41,8 +41,8 @@ object YouTubeMusicClient {
         "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; " +
             "eureka-user Build/SQ3A.220605.009.A1) gzip"
     private const val VISIONOS_USER_AGENT =
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 " +
-            "(KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+        "com.google.ios.youtube/1.02 (Macintosh; Intel Mac OS X 10_15_4) " +
+            "AppleWebKit/605.1.15 (KHTML, like Gecko)"
 
     /** The SONGS filter for `music.youtube.com` search. */
     private const val SONG_SEARCH_PARAMS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"
@@ -57,7 +57,14 @@ object YouTubeMusicClient {
 
     data class MediaRef(val videoId: String)
 
-    private data class CachedStream(val url: String, val expiresAtMs: Long)
+    /**
+     * A playable audio URL plus the headers its bytes must be requested with. googlevideo ties a
+     * stream URL to the client that minted it (its `c=`/`cver=` query parameters) and throttles or
+     * refuses requests that do not look like that client.
+     */
+    data class Stream(val url: String, val headers: Map<String, String>)
+
+    private data class CachedStream(val stream: Stream, val expiresAtMs: Long)
 
     fun mediaUri(videoId: String): String = "$SCHEME://track/$videoId"
 
@@ -99,27 +106,48 @@ object YouTubeMusicClient {
     }
 
     /**
-     * Resolves a playable audio URL for [videoId]. This blocks, so it must only
+     * Resolves a playable audio stream for [videoId]. This blocks, so it must only
      * be called from a background thread (ExoPlayer calls its data source on a
      * loading thread).
+     *
+     * VISIONOS is tried first because it is the client that actually serves the whole file.
+     * ANDROID_VR is only a fallback: its URLs are capped at roughly the first megabyte, after
+     * which googlevideo answers 403.
      */
-    fun resolveStreamUrl(videoId: String): String {
+    fun resolveStream(videoId: String): Stream {
         streamCache[videoId]?.let { cached ->
-            if (cached.expiresAtMs > System.currentTimeMillis()) return cached.url
+            if (cached.expiresAtMs > System.currentTimeMillis()) return cached.stream
         }
 
         ensureVisitorId()
 
-        val url = resolveWithAndroidVr(videoId) ?: resolveWithVisionOs(videoId)
+        val url = resolveWithVisionOs(videoId) ?: resolveWithAndroidVr(videoId)
             ?: throw IOException("No playable audio stream was returned for this track")
 
+        val stream = Stream(url = url, headers = headersForStreamUrl(url))
         val expiry = expiryFromUrl(url)
         streamCache[videoId] = CachedStream(
-            url = url,
+            stream = stream,
             expiresAtMs = expiry ?: (System.currentTimeMillis() + CACHE_TTL_MS),
         )
-        return url
+        return stream
     }
+
+    private fun resolveWithVisionOs(videoId: String): String? = runCatching {
+        val body = post(
+            endpoint = "player",
+            payload = JSONObject()
+                .put("videoId", videoId)
+                .put("contentCheckOk", true)
+                .put("racyCheckOk", true)
+                .put("context", visionOsContext()),
+            clientId = VISIONOS_CLIENT_ID,
+            clientVersion = VISIONOS_VERSION,
+            userAgent = VISIONOS_USER_AGENT,
+            visitor = visitorId,
+        )
+        selectAudioUrl(body)
+    }.getOrNull()
 
     private fun resolveWithAndroidVr(videoId: String): String? = runCatching {
         val body = post(
@@ -137,21 +165,15 @@ object YouTubeMusicClient {
         selectAudioUrl(body)
     }.getOrNull()
 
-    private fun resolveWithVisionOs(videoId: String): String? = runCatching {
-        val body = post(
-            endpoint = "player",
-            payload = JSONObject()
-                .put("videoId", videoId)
-                .put("contentCheckOk", true)
-                .put("racyCheckOk", true)
-                .put("context", visionOsContext()),
-            clientId = VISIONOS_CLIENT_ID,
-            clientVersion = VISIONOS_VERSION,
-            userAgent = VISIONOS_USER_AGENT,
-            visitor = visitorId,
-        )
-        selectAudioUrl(body)
-    }.getOrNull()
+    /**
+     * Headers a googlevideo URL must be fetched with, derived from the client baked into the URL.
+     * Native clients send no Origin/Referer, so only the User-Agent is needed here.
+     */
+    internal fun headersForStreamUrl(url: String): Map<String, String> {
+        val client = CLIENT_PARAM.find(url)?.groupValues?.get(1)?.uppercase()
+        val userAgent = if (client == "ANDROID_VR") VR_USER_AGENT else VISIONOS_USER_AGENT
+        return mapOf("User-Agent" to userAgent)
+    }
 
     private fun ensureVisitorId() {
         if (!visitorId.isNullOrBlank()) return
@@ -531,6 +553,9 @@ object YouTubeMusicClient {
     private data class AudioFormat(val itag: Int, val bitrate: Int, val url: String)
 
     private val DURATION_REGEX = Regex("^(?:(\\d+):)?(\\d{1,2}):(\\d{2})$")
+
+    /** The `c=` query parameter naming the client that minted a googlevideo URL. */
+    private val CLIENT_PARAM = Regex("[?&]c=([^&]+)")
 
     private val ITAG_PREFERENCE = listOf(140, 251, 250, 249, 139, 141)
 }

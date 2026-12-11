@@ -17,9 +17,11 @@ Third-party notices
 -------------------
 
 The YouTube Music / InnerTube client in
-`app/src/main/java/com/dynamic/musicplayer/online/` was implemented with
-reference to Echo Music (https://github.com/EchoMusicApp/Echo-Music), which is
-licensed under the GNU General Public License v3.0.
+`app/src/main/java/com/dynamic/musicplayer/online/` and the ranged stream data
+source in `app/src/main/java/com/dynamic/musicplayer/playback/ChunkedDataSource.kt`
+were implemented with reference to Echo Music
+(https://github.com/EchoMusicApp/Echo-Music), which is licensed under the GNU
+General Public License v3.0.
 
 YouTube Music and YouTube are trademarks of Google LLC. Dynamic Player is an
 unofficial client and is not affiliated with, endorsed by, or sponsored by

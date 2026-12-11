@@ -116,6 +116,28 @@ class YouTubeMusicClientTest {
     }
 
     @Test
+    fun `wears the streaming client of the url when fetching its bytes`() {
+        val visionOs = YouTubeMusicClient.headersForStreamUrl(
+            "https://rr1---sn-abc.googlevideo.com/videoplayback?c=VISIONOS&itag=140",
+        )
+        assertTrue(
+            visionOs.getValue("User-Agent").startsWith("com.google.ios.youtube/"),
+        )
+
+        val vr = YouTubeMusicClient.headersForStreamUrl(
+            "https://rr2---sn-abc.googlevideo.com/videoplayback?c=ANDROID_VR&itag=140",
+        )
+        assertTrue(
+            vr.getValue("User-Agent").startsWith("com.google.android.apps.youtube.vr.oculus/"),
+        )
+
+        val unknown = YouTubeMusicClient.headersForStreamUrl(
+            "https://rr3---sn-abc.googlevideo.com/videoplayback?itag=140",
+        )
+        assertEquals(visionOs.getValue("User-Agent"), unknown.getValue("User-Agent"))
+    }
+
+    @Test
     fun `builds and parses the custom media uri`() {
         val uri = YouTubeMusicClient.mediaUri("abc_123-XYZ")
         assertEquals("ytmusic://track/abc_123-XYZ", uri)

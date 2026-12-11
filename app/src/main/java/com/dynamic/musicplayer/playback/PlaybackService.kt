@@ -7,7 +7,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -129,16 +131,24 @@ class PlaybackService : MediaSessionService() {
         // Online tracks carry a `ytmusic://track/<videoId>` URI. The real CDN
         // URL is resolved only when ExoPlayer opens the stream, so the queue can
         // be built instantly and each link stays fresh.
+        //
+        // googlevideo refuses or heavily throttles an open-ended request, which
+        // is exactly what ExoPlayer sends for a 0-position, unknown-length
+        // progressive read. Bounded ranges are served at full speed, so the
+        // resolved stream goes through ChunkedDataSource.
         val resolvingDataSource = ResolvingDataSource.Factory(
-            DefaultDataSource.Factory(this),
+            ChunkedDataSource.Factory(DefaultDataSource.Factory(this), STREAM_CHUNK_BYTES),
         ) { dataSpec ->
             val ref = YouTubeMusicClient.mediaRef(dataSpec.uri.toString())
             if (ref == null) {
                 dataSpec
             } else {
+                val stream = YouTubeMusicClient.resolveStream(ref.videoId)
+                Log.d(TAG, "Resolved ${ref.videoId} -> ${Uri.parse(stream.url).host}")
                 dataSpec
                     .buildUpon()
-                    .setUri(YouTubeMusicClient.resolveStreamUrl(ref.videoId))
+                    .setUri(stream.url)
+                    .setHttpRequestHeaders(dataSpec.httpRequestHeaders + stream.headers)
                     .build()
             }
         }
@@ -324,5 +334,12 @@ class PlaybackService : MediaSessionService() {
                 ),
             )
         }
+    }
+
+    private companion object {
+        const val TAG = "PlaybackService"
+
+        /** Large enough to amortise requests, small enough to be one full-speed range. */
+        const val STREAM_CHUNK_BYTES = 1024L * 1024L
     }
 }

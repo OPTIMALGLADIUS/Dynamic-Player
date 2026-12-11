@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -98,6 +99,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                                     queueSize = player.mediaItemCount,
                                 )
                             }
+                        }
+
+                        override fun onPlayerError(error: PlaybackException) {
+                            val detail = error.cause?.message
+                                ?.takeIf { it.isNotBlank() }
+                                ?: error.errorCodeName
+                            _ui.update { it.copy(notice = "Playback failed: $detail") }
                         }
                     })
                     _ui.update {
