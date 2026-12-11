@@ -11,6 +11,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # SHA-256 fingerprint of the release signing certificate. This is public
+  # information and is pinned here so CI fails if the APK is ever signed with
+  # a different key.
+  EXPECTED_CERT_SHA256: "86d637b304431392fa6fa5736339b829b1627fad163cc62464e12242d813cf00"
+
 jobs:
   build:
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
@@ -18,6 +24,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -69,13 +77,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Upload debug APK
+      - name: Stage debug APK and checksum
+        id: stage-debug
+        shell: bash
+        run: |
+          set -e
+          APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p dist
+          APK="dist/dynamic-player-debug-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          (cd dist && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256")
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "checksum=$APK.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Attest debug APK provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.stage-debug.outputs.apk }}
+
+      - name: Upload debug APK (direct)
         uses: actions/upload-artifact@v7
         with:
-          archive: false
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.stage-debug.outputs.apk }}
           if-no-files-found: error
           retention-days: 14
+          archive: false
+
+      - name: Upload debug APK checksum (direct)
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.stage-debug.outputs.checksum }}
+          if-no-files-found: error
+          retention-days: 14
+          archive: false
 
       - name: Upload unit test report
         if: always()
@@ -91,7 +127,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -141,25 +179,63 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:assembleRelease
 
-      - name: Verify APK signature
+      - name: Verify APK signature and signer certificate
         shell: bash
         run: |
           set -e
+          APK=app/build/outputs/apk/release/app-release.apk
           APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -type f -name apksigner | sort -V | tail -1)"
-          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+          "$APKSIGNER" verify --strict --verbose --print-certs "$APK" | tee apksigner.txt
+          CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' apksigner.txt | head -n 1)"
+          if [ "$CERT" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK signed with unexpected certificate: $CERT"
+            exit 1
+          fi
 
-      - name: Prepare direct-download APK
+      - name: Stage release APK and checksum
+        id: stage-release
         shell: bash
         run: |
           set -e
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/dynamic-player-${GITHUB_REF_NAME}.apk"
+          APK="dist/dynamic-player-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          (cd dist && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256")
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "checksum=$APK.sha256" >> "$GITHUB_OUTPUT"
+          {
+            echo "### APK integrity"
+            echo '```'
+            cat "$APK.sha256"
+            echo '```'
+            echo "Signing certificate SHA-256: \`$EXPECTED_CERT_SHA256\`"
+            echo ""
+            echo "Verify provenance: \`gh attestation verify <apk> --repo $GITHUB_REPOSITORY\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload signed APK for verification
-        if: github.event_name == 'workflow_dispatch'
+      - name: Attest release APK provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ steps.stage-release.outputs.apk }}
+
+      - name: Verify build provenance attestation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh attestation verify "${{ steps.stage-release.outputs.apk }}" --repo "$GITHUB_REPOSITORY"
+
+      - name: Upload signed APK (direct)
         uses: actions/upload-artifact@v7
         with:
-          path: dist/*.apk
+          path: ${{ steps.stage-release.outputs.apk }}
+          if-no-files-found: error
+          retention-days: 14
+          archive: false
+
+      - name: Upload signed APK checksum (direct)
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.stage-release.outputs.checksum }}
           if-no-files-found: error
           retention-days: 14
           archive: false

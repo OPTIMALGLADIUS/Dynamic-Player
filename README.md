@@ -21,18 +21,53 @@ service even after the app is swiped away.
 
 ## Install
 
-Installable APKs are published on the
-[Releases](https://github.com/OPTIMALGLADIUS/Dynamic-Player/releases) page.
+Download the latest APK from the
+[Actions](https://github.com/OPTIMALGLADIUS/Dynamic-Player/actions/workflows/android.yml)
+page (open the newest successful run and download the `dynamic-player-*.apk`
+artifact), or from [Releases](https://github.com/OPTIMALGLADIUS/Dynamic-Player/releases)
+for tagged versions.
 
-1. Download the latest `dynamic-player-*.apk`.
-2. Open the file on your phone.
+1. Download the `.apk` and its `.sha256` file.
+2. Open the APK on your phone.
 3. If prompted, allow your browser or file manager to install unknown apps.
 4. Android 8.0 (API 26) or newer is required.
 
-Release APKs are signed with a consistent release key, so future releases can
-be installed over earlier ones. If Android shows a Play Protect warning for a
-sideloaded app, choose **Install anyway**. Debug APKs from CI are signed with a
-temporary debug key and are intended for testing only.
+Because the app is installed outside Google Play, Android asks you to allow
+installs from an unknown source, and Play Protect may offer to scan the file.
+This is Android's normal sideloading policy for every app distributed this way,
+including correctly signed apps. It is not a sign that the APK is unsigned or
+tampered with.
+
+On Android 13 and newer, **Display over other apps** can also be blocked by
+restricted settings for sideloaded apps. If the switch is greyed out:
+
+1. Open Settings → Apps → Dynamic Player.
+2. Tap the ⋮ menu → **Allow restricted settings**.
+3. Return to the app and grant **Display over other apps** again.
+
+Release APKs are signed with a stable key, so newer builds install over older
+ones. Debug APKs from CI use an ephemeral debug key and are for testing only.
+
+## Verify your download
+
+Each CI build publishes a matching `.sha256` checksum and a signed build
+provenance attestation. With the [GitHub CLI](https://cli.github.com) and the
+Android SDK build-tools installed:
+
+```bash
+sha256sum -c dynamic-player-v0.1.0.apk.sha256
+gh attestation verify dynamic-player-v0.1.0.apk --repo OPTIMALGLADIUS/Dynamic-Player
+apksigner verify --print-certs dynamic-player-v0.1.0.apk
+```
+
+The release signing certificate SHA-256 fingerprint is:
+
+```text
+86d637b304431392fa6fa5736339b829b1627fad163cc62464e12242d813cf00
+```
+
+CI verifies this fingerprint on every signed build and fails if the APK was
+signed with a different key, so it stays constant across releases.
 
 ## Using the app
 
@@ -80,9 +115,10 @@ local signed release, provide a keystore through `keystore.properties`
 ./gradlew :app:assembleRelease
 ```
 
-The CI workflow runs unit tests and builds a debug APK on every push. Pushing a
-`v*` tag builds the signed release APK, verifies its signature, and attaches it
-directly to a GitHub release.
+The CI workflow runs unit tests and publishes a debug APK with its checksum on
+every push. Tagged builds and manual runs also build the signed release APK,
+verify its signature and certificate, generate a SHA-256 checksum, and attach a
+GitHub build provenance attestation.
 
 ## Project layout
 

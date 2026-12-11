@@ -180,6 +180,16 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
         Unit
     }
 
+    val openAppInfo = {
+        context.startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${context.packageName}"),
+            ),
+        )
+        Unit
+    }
+
     val lyrics = lyricsState.lyrics
     val lyricPosition = (ui.positionMs + offsetMs).coerceAtLeast(0L)
     val lyricIndex = remember(lyrics, lyricPosition) {
@@ -546,20 +556,34 @@ fun PlayerScreen(vm: PlayerViewModel = viewModel()) {
                             color = MaterialTheme.colorScheme.errorContainer,
                             shape = RoundedCornerShape(14.dp),
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = "Allow “Display over other apps” to use this feature.",
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                TextButton(onClick = requestOverlayPermission) {
-                                    Text("Grant")
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Allow “Display over other apps” to use this feature.",
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(onClick = requestOverlayPermission) {
+                                        Text("Grant")
+                                    }
+                                }
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    Text(
+                                        text = "Android may mark this setting as restricted for apps " +
+                                            "installed outside a store. Open App info, tap ⋮, choose " +
+                                            "“Allow restricted settings”, then try again.",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onErrorContainer
+                                            .copy(alpha = 0.85f),
+                                    )
+                                    TextButton(onClick = openAppInfo) {
+                                        Text("Open app info")
+                                    }
                                 }
                             }
                         }
