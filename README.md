@@ -1,17 +1,25 @@
 # Dynamic Player
 
-**Version 0.4.1** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
+**Version 0.5.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
 
 Dynamic Player is a lightweight Android music player with synced lyrics that
 float over other apps. Play local files or stream independent music online,
 and keep the line currently being sung in a system overlay while the app is
 swiped away.
 
+The app now uses an Echo Music–inspired interface: a blush-on-coral home and
+search experience, a floating tab bar, a docked mini player, and an immersive
+artwork-driven full player with Song, Lyrics, and Queue tabs.
+
 ## Features
 
 - Local audio playback through the system file picker (SAF), powered by Media3
 - Online search and streaming from YouTube Music through its public InnerTube
   API — no account, API key, or YouTube app required
+- Echo Music–style browsing with Home, Search, and Library tabs, a floating
+  navigation pill, and a mini player that opens the full player
+- Immersive full player with Song, Lyrics, and Queue tabs; tap any lyric or
+  queue row to jump to it
 - Media session with notification and lock-screen controls
 - Synced lyrics from [LRCLIB](https://lrclib.net), cached on device
 - Manual `.lrc` import for the current track, fully offline
@@ -58,8 +66,8 @@ fingerprint before the artifact is published. With the Android SDK build-tools
 installed:
 
 ```bash
-sha256sum -c dynamic-player-v0.4.1.apk.sha256
-apksigner verify --print-certs dynamic-player-v0.4.1.apk
+sha256sum -c dynamic-player-v0.5.0.apk.sha256
+apksigner verify --print-certs dynamic-player-v0.5.0.apk
 ```
 
 The release signing certificate SHA-256 fingerprint is:
@@ -73,26 +81,32 @@ signed with a different key, so it stays constant across releases.
 
 ## Using the app
 
-1. Tap **Pick music** and choose one or more audio files, or tap a track in
-   **Online music** to start streaming from YouTube Music.
-2. Start playback.
-3. Allow **Display over other apps** when asked.
-4. Turn on **Floating lyrics**.
+1. On **Home**, tap a hero card or a **Quick picks** tile to stream from
+   YouTube Music. Tap a mood chip to search that topic.
+2. Open the **Search** tab to search the catalog or browse a genre.
+3. Open the **Library** tab and tap **Local files** to choose audio from this
+   device, or **Import .lrc** to add lyrics for the current track.
+4. Start playback and tap the mini player to open the immersive player. Use the
+   **Song**, **Lyrics**, and **Queue** tabs to switch views.
+5. On **Library → Floating lyrics**, allow **Display over other apps** when
+   asked, then turn on the overlay.
 
 The overlay appears only while a track is loaded and lyrics are available.
 Only the line currently being sung is shown, wrapped across multiple lines when
 the text size is larger.
 
 If a track has no lyrics, open the app and import a matching `.lrc` file while
-that track is playing; the overlay updates immediately.
+that track is playing; the overlay updates immediately. You can also tap
+**Import .lrc** directly from the player or the Lyrics tab.
 
 ## Online music
 
-The **Online music** card searches and streams the YouTube Music catalog
-through InnerTube, the endpoint used by the YouTube Music web client.
-Trending tracks load first; enter a song or artist and press search to browse
-results. Tapping a result queues the visible results and starts playback, so
-next/previous, the media notification, and lock-screen controls work as usual.
+**Home** and **Search** stream the YouTube Music catalog through InnerTube, the
+endpoint used by the YouTube Music web client. Trending tracks load on Home;
+search for a song or artist, or tap a browse category to explore a genre.
+Tapping a track queues the visible results and starts playback, so
+next/previous, the media notification, lock-screen controls, and the Queue tab
+work as usual.
 
 This is an **unofficial client**. It needs no Google account, and it only reads
 public catalog data and resolves public stream URLs. Stream links are resolved
@@ -154,7 +168,7 @@ app/
   lyrics/     LRC parser, LRCLIB client and cache, sync coordinator
   overlay/    WindowManager overlay, karaoke view, settings
   tile/       Quick Settings tile
-  ui/         Jetpack Compose player screen
+  ui/         Echo-inspired Compose screens, floating nav, mini and full player
 ```
 
 The LRC parser and timing logic are plain Kotlin with no Android dependencies

@@ -33,6 +33,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+data class PlayerQueueItem(
+    val title: String,
+    val artist: String,
+    val artworkUrl: String?,
+)
+
 data class PlayerUiState(
     val connected: Boolean = false,
     val isPlaying: Boolean = false,
@@ -45,6 +51,8 @@ data class PlayerUiState(
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
     val queueSize: Int = 0,
+    val currentIndex: Int = -1,
+    val queue: List<PlayerQueueItem> = emptyList(),
     val notice: String? = null,
 )
 
@@ -97,6 +105,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                                     hasNext = player.hasNextMediaItem(),
                                     hasPrevious = player.hasPreviousMediaItem(),
                                     queueSize = player.mediaItemCount,
+                                    currentIndex = player.currentMediaItemIndex,
+                                    queue = snapshotQueue(player),
                                 )
                             }
                         }
@@ -112,6 +122,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         it.copy(
                             connected = true,
                             queueSize = mediaController.mediaItemCount,
+                            currentIndex = mediaController.currentMediaItemIndex,
+                            queue = snapshotQueue(mediaController),
                         )
                     }
                     startPositionTicker()
@@ -150,6 +162,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun seekTo(positionMs: Long) {
         controller?.seekTo(positionMs.coerceAtLeast(0L))
+    }
+
+    fun seekToQueueIndex(index: Int) {
+        val mediaController = controller ?: return
+        if (index !in 0 until mediaController.mediaItemCount) return
+        mediaController.seekTo(index, 0L)
+        mediaController.prepare()
+        mediaController.play()
     }
 
     fun addTracks(uris: List<Uri>) {
@@ -271,6 +291,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val metadataDuration = player.currentMediaItem?.mediaMetadata?.durationMs ?: 0L
         return metadataDuration.coerceAtLeast(0L)
     }
+
+    private fun snapshotQueue(player: Player): List<PlayerQueueItem> =
+        (0 until player.mediaItemCount).map { index ->
+            val metadata = player.getMediaItemAt(index).mediaMetadata
+            PlayerQueueItem(
+                title = metadata.title?.toString()?.takeIf { it.isNotBlank() } ?: "Unknown track",
+                artist = metadata.artist?.toString().orEmpty(),
+                artworkUrl = metadata.artworkUri?.toString()?.takeIf { it.isNotBlank() },
+            )
+        }
 
     private fun OnlineTrack.toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId("${YouTubeMusicClient.SCHEME}:$videoId")
