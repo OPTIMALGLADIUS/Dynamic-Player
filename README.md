@@ -1,6 +1,6 @@
 # Dynamic Player
 
-**Version 0.1.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
+**Version 0.2.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
 
 Dynamic Player is a lightweight Android music player with synced lyrics that
 float over other apps. While a track plays, the line currently being sung is
@@ -56,8 +56,8 @@ fingerprint before the artifact is published. With the Android SDK build-tools
 installed:
 
 ```bash
-sha256sum -c dynamic-player-v0.1.0.apk.sha256
-apksigner verify --print-certs dynamic-player-v0.1.0.apk
+sha256sum -c dynamic-player-v0.2.0.apk.sha256
+apksigner verify --print-certs dynamic-player-v0.2.0.apk
 ```
 
 The release signing certificate SHA-256 fingerprint is:
@@ -118,6 +118,7 @@ local signed release, provide a keystore through `keystore.properties`
 The CI workflow runs unit tests and publishes a debug APK with its checksum on
 every push. Tagged builds and manual runs also build the signed release APK,
 verify its signature and certificate, and publish a SHA-256 checksum next to it.
+Tagged builds attach the APK and checksum directly to the GitHub release.
 
 ## Project layout
 
