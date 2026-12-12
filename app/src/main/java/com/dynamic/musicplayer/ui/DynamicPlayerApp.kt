@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -24,10 +25,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +43,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dynamic.musicplayer.online.OnlineMusicViewModel
+import com.dynamic.musicplayer.overlay.SettingsRepository
 import com.dynamic.musicplayer.playback.PlayerViewModel
 
 @Composable
@@ -50,6 +54,20 @@ fun DynamicPlayerApp(
     val context = LocalContext.current
     val ui by playerVm.ui.collectAsStateWithLifecycle()
     val online by onlineVm.state.collectAsStateWithLifecycle()
+    val settings = remember(context) { SettingsRepository(context) }
+    val darkTheme = LocalEchoDarkTheme.current
+
+    var showMiniPlayer by remember { mutableStateOf(settings.showMiniPlayer) }
+
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == SettingsRepository.KEY_SHOW_MINI_PLAYER) {
+                showMiniPlayer = settings.showMiniPlayer
+            }
+        }
+        settings.registerListener(listener)
+        onDispose { settings.unregisterListener(listener) }
+    }
 
     var tab by rememberSaveable { mutableStateOf(AppTab.Home) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
@@ -88,9 +106,10 @@ fun DynamicPlayerApp(
     val view = LocalView.current
     SideEffect {
         val window = context.findActivity()?.window ?: return@SideEffect
+        val lightSystemBars = !playerOpen && !darkTheme
         WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = !playerOpen
-            isAppearanceLightNavigationBars = !playerOpen
+            isAppearanceLightStatusBars = lightSystemBars
+            isAppearanceLightNavigationBars = lightSystemBars
         }
     }
 
@@ -153,7 +172,7 @@ fun DynamicPlayerApp(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (ui.queueSize > 0) {
+            if (ui.queueSize > 0 && showMiniPlayer) {
                 MiniPlayerBar(
                     ui = ui,
                     onOpen = { openPlayer(PlayerTab.Song) },

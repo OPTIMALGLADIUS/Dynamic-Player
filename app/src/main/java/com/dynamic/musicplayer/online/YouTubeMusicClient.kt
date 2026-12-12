@@ -57,6 +57,18 @@ object YouTubeMusicClient {
 
     data class MediaRef(val videoId: String)
 
+    enum class StreamQuality(val pref: String, val label: String) {
+        HIGH("high", "High"),
+        BALANCED("balanced", "Balanced"),
+        SAVER("saver", "Data saver"),
+        ;
+
+        companion object {
+            fun from(value: String): StreamQuality =
+                entries.firstOrNull { it.pref == value } ?: HIGH
+        }
+    }
+
     /**
      * A playable audio URL plus the headers its bytes must be requested with. googlevideo ties a
      * stream URL to the client that minted it (its `c=`/`cver=` query parameters) and throttles or
@@ -114,26 +126,34 @@ object YouTubeMusicClient {
      * ANDROID_VR is only a fallback: its URLs are capped at roughly the first megabyte, after
      * which googlevideo answers 403.
      */
-    fun resolveStream(videoId: String): Stream {
-        streamCache[videoId]?.let { cached ->
+    fun resolveStream(
+        videoId: String,
+        quality: StreamQuality = StreamQuality.HIGH,
+    ): Stream {
+        val cacheKey = "$videoId:${quality.pref}"
+        streamCache[cacheKey]?.let { cached ->
             if (cached.expiresAtMs > System.currentTimeMillis()) return cached.stream
         }
 
         ensureVisitorId()
 
-        val url = resolveWithVisionOs(videoId) ?: resolveWithAndroidVr(videoId)
+        val url = resolveWithVisionOs(videoId, quality) ?: resolveWithAndroidVr(videoId, quality)
             ?: throw IOException("No playable audio stream was returned for this track")
 
         val stream = Stream(url = url, headers = headersForStreamUrl(url))
         val expiry = expiryFromUrl(url)
-        streamCache[videoId] = CachedStream(
+        streamCache[cacheKey] = CachedStream(
             stream = stream,
             expiresAtMs = expiry ?: (System.currentTimeMillis() + CACHE_TTL_MS),
         )
         return stream
     }
 
-    private fun resolveWithVisionOs(videoId: String): String? = runCatching {
+    fun clearStreamCache() {
+        streamCache.clear()
+    }
+
+    private fun resolveWithVisionOs(videoId: String, quality: StreamQuality): String? = runCatching {
         val body = post(
             endpoint = "player",
             payload = JSONObject()
@@ -146,10 +166,10 @@ object YouTubeMusicClient {
             userAgent = VISIONOS_USER_AGENT,
             visitor = visitorId,
         )
-        selectAudioUrl(body)
+        selectAudioUrl(body, quality)
     }.getOrNull()
 
-    private fun resolveWithAndroidVr(videoId: String): String? = runCatching {
+    private fun resolveWithAndroidVr(videoId: String, quality: StreamQuality): String? = runCatching {
         val body = post(
             endpoint = "player",
             payload = JSONObject()
@@ -162,7 +182,7 @@ object YouTubeMusicClient {
             userAgent = VR_USER_AGENT,
             visitor = visitorId,
         )
-        selectAudioUrl(body)
+        selectAudioUrl(body, quality)
     }.getOrNull()
 
     /**
@@ -498,7 +518,10 @@ object YouTubeMusicClient {
     private fun upscaleArtwork(url: String): String =
         url.replace(Regex("=w\\d+-h\\d+"), "=w480-h480")
 
-    internal fun selectAudioUrl(body: String): String? {
+    internal fun selectAudioUrl(
+        body: String,
+        quality: StreamQuality = StreamQuality.HIGH,
+    ): String? {
         val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
         val status = root.optJSONObject("playabilityStatus")?.optString("status")
         if (status != "OK") return null
@@ -522,10 +545,19 @@ object YouTubeMusicClient {
         }
         if (candidates.isEmpty()) return null
 
-        val preferred = ITAG_PREFERENCE.firstNotNullOfOrNull { preferredItag ->
+        val preference = when (quality) {
+            StreamQuality.HIGH -> listOf(140, 251, 250, 249, 139, 141)
+            StreamQuality.BALANCED -> listOf(251, 250, 140, 249, 139, 141)
+            StreamQuality.SAVER -> listOf(249, 250, 251, 140, 139, 141)
+        }
+        val preferred = preference.firstNotNullOfOrNull { preferredItag ->
             candidates.firstOrNull { it.itag == preferredItag }
         }
-        return preferred?.url ?: candidates.maxByOrNull { it.bitrate }?.url
+        return preferred?.url ?: if (quality == StreamQuality.SAVER) {
+            candidates.minByOrNull { it.bitrate }?.url
+        } else {
+            candidates.maxByOrNull { it.bitrate }?.url
+        }
     }
 
     internal fun playabilityError(body: String): String? {
@@ -556,6 +588,4 @@ object YouTubeMusicClient {
 
     /** The `c=` query parameter naming the client that minted a googlevideo URL. */
     private val CLIENT_PARAM = Regex("[?&]c=([^&]+)")
-
-    private val ITAG_PREFERENCE = listOf(140, 251, 250, 249, 139, 141)
 }

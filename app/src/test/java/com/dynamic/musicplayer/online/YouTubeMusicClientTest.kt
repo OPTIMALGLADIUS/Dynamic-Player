@@ -79,6 +79,31 @@ class YouTubeMusicClientTest {
     }
 
     @Test
+    fun `respects the selected stream quality`() {
+        assertEquals(
+            "https://cdn.example/audio-140",
+            YouTubeMusicClient.selectAudioUrl(
+                PLAYER_RESPONSE,
+                YouTubeMusicClient.StreamQuality.HIGH,
+            ),
+        )
+        assertEquals(
+            "https://cdn.example/audio-251",
+            YouTubeMusicClient.selectAudioUrl(
+                PLAYER_RESPONSE,
+                YouTubeMusicClient.StreamQuality.BALANCED,
+            ),
+        )
+        assertEquals(
+            "https://cdn.example/audio-249",
+            YouTubeMusicClient.selectAudioUrl(
+                PLAYER_RESPONSE_NO_140,
+                YouTubeMusicClient.StreamQuality.SAVER,
+            ),
+        )
+    }
+
+    @Test
     fun `rejects gated or cipher-only player responses`() {
         val gated = """
             {

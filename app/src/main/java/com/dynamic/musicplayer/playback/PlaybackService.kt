@@ -90,6 +90,13 @@ class PlaybackService : MediaSessionService() {
                 }
 
                 SettingsRepository.KEY_OFFSET -> renderOverlay()
+
+                SettingsRepository.KEY_OVERLAY_HIDE_PAUSED -> syncOverlay()
+
+                SettingsRepository.KEY_PAUSE_ON_DISCONNECT ->
+                    player.setHandleAudioBecomingNoisy(settings.pauseOnHeadphoneDisconnect)
+
+                SettingsRepository.KEY_STREAM_QUALITY -> YouTubeMusicClient.clearStreamCache()
             }
         }
 
@@ -143,7 +150,10 @@ class PlaybackService : MediaSessionService() {
             if (ref == null) {
                 dataSpec
             } else {
-                val stream = YouTubeMusicClient.resolveStream(ref.videoId)
+                val stream = YouTubeMusicClient.resolveStream(
+                    ref.videoId,
+                    YouTubeMusicClient.StreamQuality.from(settings.streamQuality),
+                )
                 Log.d(TAG, "Resolved ${ref.videoId} -> ${Uri.parse(stream.url).host}")
                 dataSpec
                     .buildUpon()
@@ -165,7 +175,7 @@ class PlaybackService : MediaSessionService() {
                     .build(),
                 true,
             )
-            .setHandleAudioBecomingNoisy(true)
+            .setHandleAudioBecomingNoisy(settings.pauseOnHeadphoneDisconnect)
             .build()
         player.setWakeMode(C.WAKE_MODE_LOCAL)
         player.addListener(playerListener)
@@ -268,6 +278,7 @@ class PlaybackService : MediaSessionService() {
             screenOn &&
             hasQueue &&
             hasLyrics &&
+            (!settings.overlayHideWhenPaused || player.isPlaying) &&
             Settings.canDrawOverlays(this)
 
         if (shouldShow) {

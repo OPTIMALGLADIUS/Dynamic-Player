@@ -1,6 +1,6 @@
 # Dynamic Player
 
-**Version 0.6.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
+**Version 0.7.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
 
 Dynamic Player is a lightweight Android music player with synced lyrics that
 float over other apps. Play local files or stream independent music online,
@@ -9,9 +9,10 @@ swiped away.
 
 The app now uses an Echo Music–inspired interface: a warm, blush-toned home and
 search experience, a floating tab bar, a docked mini player, and an immersive
-artwork-driven full player with Song, Lyrics, and Queue tabs. The Settings tab
-brings theme palettes, player appearance toggles, and all floating-lyrics
-controls together in one place.
+artwork-driven full player with Song, Lyrics, and Queue tabs. Settings is
+organised into clear categories — Appearance, Lyrics, Floating lyrics,
+Playback, Library & queue, and About — with light, dark, and follow-system
+themes, optional Material You colours, and a richer animated lyric view.
 
 ## Features
 
@@ -20,11 +21,15 @@ controls together in one place.
   API — no account, API key, or YouTube app required
 - Echo Music–style browsing with Home, Search, and Settings tabs, a floating
   navigation pill, and a mini player that opens the full player
-- Six accent palettes, an artwork-backdrop toggle, and a live-lyric preview
-  toggle, all applied instantly across the app
+- Light, dark, and follow-system themes with six accent palettes, optional
+  Material You / wallpaper colours, pure black, and an artwork-backdrop toggle
+- Categorised Settings with dedicated Appearance, Lyrics, Floating lyrics,
+  Playback, Library & queue, and About pages
 - Immersive full player with Song, Lyrics, and Queue tabs; swipe between tabs,
-  see the cover art, skip ±10 seconds, and tap any lyric or queue row to jump
-  to it
+  see the cover art, skip by a configurable interval, and tap any lyric or queue
+  row to jump to it
+- Animated in-app lyrics with word-by-word karaoke fill, active-line scaling and
+  glow, smooth auto-scroll, and adjustable text size
 - Media session with notification and lock-screen controls
 - Synced lyrics from [LRCLIB](https://lrclib.net), cached on device
 - Manual `.lrc` import for the current track, fully offline
@@ -71,8 +76,8 @@ fingerprint before the artifact is published. With the Android SDK build-tools
 installed:
 
 ```bash
-sha256sum -c dynamic-player-v0.6.0.apk.sha256
-apksigner verify --print-certs dynamic-player-v0.6.0.apk
+sha256sum -c dynamic-player-v0.7.0.apk.sha256
+apksigner verify --print-certs dynamic-player-v0.7.0.apk
 ```
 
 The release signing certificate SHA-256 fingerprint is:
@@ -89,12 +94,13 @@ signed with a different key, so it stays constant across releases.
 1. On **Home**, tap a hero card or a **Quick picks** tile to stream from
    YouTube Music. Tap a mood chip to search that topic.
 2. Open the **Search** tab to search the catalog or browse a genre.
-3. Open the **Settings** tab and tap **Local files** to choose audio from this
-   device, or **Import .lrc** to add lyrics for the current track.
+3. Open the **Settings** tab. **Appearance** holds light/dark/system mode,
+   Material You, pure black, palettes, and player toggles. **Library & queue**
+   is where you choose local audio or import an `.lrc` for the current track.
 4. Start playback and tap the mini player to open the immersive player. Use the
    **Song**, **Lyrics**, and **Queue** tabs, or swipe sideways, to switch views.
-5. On **Settings → Floating lyrics**, allow **Display over other apps** when
-   asked, then turn on the overlay. The same screen holds the size, background,
+5. Open **Settings → Floating lyrics**, allow **Display over other apps** when
+   asked, then turn on the overlay. The same page holds size, background,
    position, and timing controls.
 
 The overlay appears only while a track is loaded and lyrics are available.
@@ -112,7 +118,8 @@ endpoint used by the YouTube Music web client. Trending tracks load on Home;
 search for a song or artist, or tap a browse category to explore a genre.
 Tapping a track queues the visible results and starts playback, so
 next/previous, the media notification, lock-screen controls, and the Queue tab
-work as usual.
+work as usual. Stream quality — High, Balanced, or Data saver — is selected in
+**Settings → Playback**.
 
 This is an **unofficial client**. It needs no Google account, and it only reads
 public catalog data and resolves public stream URLs. Stream links are resolved

@@ -22,8 +22,9 @@ source in `app/src/main/java/com/dynamic/musicplayer/playback/ChunkedDataSource.
 were implemented with reference to Echo Music
 (https://github.com/EchoMusicApp/Echo-Music), which is licensed under the GNU
 General Public License v3.0. The Home, Search, Settings, mini-player and
-full-player layouts in `app/src/main/java/com/dynamic/musicplayer/ui/` are
-likewise inspired by Echo Music's interface.
+full-player layouts in `app/src/main/java/com/dynamic/musicplayer/ui/`, including
+the categorised theme and playback settings, are likewise inspired by Echo
+Music's interface.
 
 YouTube Music and YouTube are trademarks of Google LLC. Dynamic Player is an
 unofficial client and is not affiliated with, endorsed by, or sponsored by

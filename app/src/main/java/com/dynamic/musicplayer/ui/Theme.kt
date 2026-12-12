@@ -1,9 +1,15 @@
 package com.dynamic.musicplayer.ui
 
 import android.content.SharedPreferences
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -104,6 +111,8 @@ fun echoPalette(id: String): EchoPalette =
     EchoPalettes.firstOrNull { it.id == id } ?: EchoPalettes.first()
 
 val LocalEchoPalette = staticCompositionLocalOf { EchoPalettes.first() }
+val LocalEchoDarkTheme = staticCompositionLocalOf { false }
+val LocalEchoPureBlack = staticCompositionLocalOf { false }
 
 /**
  * Static colours shared by the browsing chrome. Accent colours should come from
@@ -139,7 +148,29 @@ private fun lightColors(palette: EchoPalette) = lightColorScheme(
     onErrorContainer = Color(0xFF5C1813),
 )
 
-private fun playerColors(palette: EchoPalette) = darkColorScheme(
+private fun darkColors(palette: EchoPalette, pureBlack: Boolean) = darkColorScheme(
+    primary = palette.accent,
+    onPrimary = Color.White,
+    primaryContainer = lerp(palette.accentDeep, Color.Black, 0.55f),
+    onPrimaryContainer = palette.accentSoft,
+    secondary = Color(0xFFE9E1E4),
+    onSecondary = Color(0xFF1A171B),
+    secondaryContainer = palette.accentDeep,
+    onSecondaryContainer = Color.White,
+    background = if (pureBlack) Color.Black else Color(0xFF121013),
+    onBackground = Color(0xFFF5EFF1),
+    surface = if (pureBlack) Color.Black else Color(0xFF1B181C),
+    onSurface = Color(0xFFF5EFF1),
+    surfaceVariant = if (pureBlack) Color(0xFF141414) else Color(0xFF2A2429),
+    onSurfaceVariant = Color(0xFFCBC2C7),
+    outline = Color(0xFF938A8F),
+    outlineVariant = if (pureBlack) Color(0xFF242424) else Color(0xFF3C353A),
+    error = Color(0xFFFFB4AB),
+    errorContainer = Color(0xFF3B1512),
+    onErrorContainer = Color(0xFFFFDAD6),
+)
+
+private fun playerColors(palette: EchoPalette, pureBlack: Boolean) = darkColorScheme(
     primary = Color.White,
     onPrimary = Color.Black,
     primaryContainer = Color(0xFF2B2B31),
@@ -148,16 +179,38 @@ private fun playerColors(palette: EchoPalette) = darkColorScheme(
     onSecondary = Color.White,
     secondaryContainer = palette.accentDeep,
     onSecondaryContainer = Color.White,
-    background = EchoColors.PlayerBlack,
+    background = if (pureBlack) Color.Black else EchoColors.PlayerBlack,
     onBackground = Color.White,
-    surface = EchoColors.PlayerSurface,
+    surface = if (pureBlack) Color.Black else EchoColors.PlayerSurface,
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF2A2A30),
+    surfaceVariant = if (pureBlack) Color(0xFF101010) else Color(0xFF2A2A30),
     onSurfaceVariant = Color(0xFFB9B5BC),
     outline = Color(0xFF48464D),
     error = Color(0xFFFFB4AB),
     errorContainer = Color(0xFF3B1512),
     onErrorContainer = Color(0xFFFFDAD6),
+)
+
+private fun ColorScheme.withPureBlack(): ColorScheme = copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceVariant = Color(0xFF141414),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0B0B0C),
+    surfaceContainer = Color(0xFF121214),
+    surfaceContainerHigh = Color(0xFF19191C),
+    surfaceContainerHighest = Color(0xFF202024),
+)
+
+private fun dynamicPalette(scheme: ColorScheme, dark: Boolean): EchoPalette = EchoPalette(
+    id = "dynamic",
+    label = "Wallpaper",
+    accent = scheme.primary,
+    accentDeep = if (dark) scheme.primaryContainer else scheme.onPrimaryContainer,
+    accentSoft = scheme.primaryContainer,
+    blush = scheme.background,
+    blushDeep = scheme.surfaceVariant,
+    card = scheme.surface,
 )
 
 private val EchoTypography = Typography(
@@ -247,26 +300,59 @@ private val EchoTypography = Typography(
     ),
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DynamicPlayerTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val settings = remember(context) { SettingsRepository(context) }
     var paletteId by remember { mutableStateOf(settings.themePalette) }
+    var themeMode by remember { mutableStateOf(settings.themeMode) }
+    var materialYou by remember { mutableStateOf(settings.materialYou) }
+    var pureBlack by remember { mutableStateOf(settings.pureBlack) }
 
     DisposableEffect(settings) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == SettingsRepository.KEY_THEME_PALETTE) {
-                paletteId = settings.themePalette
+            when (key) {
+                SettingsRepository.KEY_THEME_PALETTE -> paletteId = settings.themePalette
+                SettingsRepository.KEY_THEME_MODE -> themeMode = settings.themeMode
+                SettingsRepository.KEY_MATERIAL_YOU -> materialYou = settings.materialYou
+                SettingsRepository.KEY_PURE_BLACK -> pureBlack = settings.pureBlack
             }
         }
         settings.registerListener(listener)
         onDispose { settings.unregisterListener(listener) }
     }
 
-    val palette = echoPalette(paletteId)
-    val colors = remember(palette) { lightColors(palette) }
+    val darkTheme = when (themeMode) {
+        SettingsRepository.THEME_DARK -> true
+        SettingsRepository.THEME_LIGHT -> false
+        else -> isSystemInDarkTheme()
+    }
+    val dynamicAvailable = materialYou && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val basePalette = echoPalette(paletteId)
 
-    CompositionLocalProvider(LocalEchoPalette provides palette) {
+    val colors = remember(darkTheme, dynamicAvailable, basePalette, pureBlack) {
+        when {
+            dynamicAvailable && darkTheme -> dynamicDarkColorScheme(context)
+                .let { if (pureBlack) it.withPureBlack() else it }
+
+            dynamicAvailable -> dynamicLightColorScheme(context)
+            darkTheme -> darkColors(basePalette, pureBlack)
+            else -> lightColors(basePalette)
+        }
+    }
+
+    val palette = if (dynamicAvailable) {
+        remember(colors, darkTheme) { dynamicPalette(colors, darkTheme) }
+    } else {
+        basePalette
+    }
+
+    CompositionLocalProvider(
+        LocalEchoPalette provides palette,
+        LocalEchoDarkTheme provides darkTheme,
+        LocalEchoPureBlack provides pureBlack,
+    ) {
         MaterialTheme(
             colorScheme = colors,
             typography = EchoTypography,
@@ -279,7 +365,8 @@ fun DynamicPlayerTheme(content: @Composable () -> Unit) {
 @Composable
 fun EchoPlayerTheme(content: @Composable () -> Unit) {
     val palette = LocalEchoPalette.current
-    val colors = remember(palette) { playerColors(palette) }
+    val pureBlack = LocalEchoPureBlack.current
+    val colors = remember(palette, pureBlack) { playerColors(palette, pureBlack) }
     MaterialTheme(
         colorScheme = colors,
         typography = EchoTypography,

@@ -230,7 +230,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         )
         mediaController.prepare()
         mediaController.play()
-        _ui.update { it.copy(notice = "Streaming from YouTube Music") }
     }
 
     fun importLyrics(uri: Uri) {
