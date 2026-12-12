@@ -7,7 +7,7 @@ float over other apps. Play local files or stream independent music online,
 and keep the line currently being sung in a system overlay while the app is
 swiped away.
 
-The app now uses an Echo Music–inspired interface: a blush-on-accent home and
+The app now uses an Echo Music–inspired interface: a warm, blush-toned home and
 search experience, a floating tab bar, a docked mini player, and an immersive
 artwork-driven full player with Song, Lyrics, and Queue tabs. The Settings tab
 brings theme palettes, player appearance toggles, and all floating-lyrics
