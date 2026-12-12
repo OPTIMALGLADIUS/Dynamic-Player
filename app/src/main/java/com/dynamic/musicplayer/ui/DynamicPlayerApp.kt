@@ -120,7 +120,7 @@ fun DynamicPlayerApp(
                     tab = AppTab.Search
                 },
                 onOpenSearch = { tab = AppTab.Search },
-                onOpenLibrary = { tab = AppTab.Library },
+                onOpenSettings = { tab = AppTab.Settings },
                 onPickAudio = { audioPicker.launch(arrayOf("audio/*")) },
                 onPlayPause = playerVm::playPause,
             )
@@ -133,7 +133,7 @@ fun DynamicPlayerApp(
                 onPlayOnline = playerVm::playOnlineQueue,
             )
 
-            AppTab.Library -> LibraryScreen(
+            AppTab.Settings -> SettingsScreen(
                 ui = ui,
                 onPickAudio = { audioPicker.launch(arrayOf("audio/*")) },
                 onImportLyrics = { lrcPicker.launch(arrayOf("*/*")) },
@@ -184,14 +184,15 @@ fun DynamicPlayerApp(
                 selectedTab = playerTab,
                 onTabChange = { playerTab = it },
                 onClose = { playerOpen = false },
-                onOpenLibrary = {
+                onOpenSettings = {
                     playerOpen = false
-                    tab = AppTab.Library
+                    tab = AppTab.Settings
                 },
                 onImportLyrics = { lrcPicker.launch(arrayOf("*/*")) },
                 onPlayPause = playerVm::playPause,
                 onPrevious = playerVm::previous,
                 onNext = playerVm::next,
+                onSkipBy = playerVm::skipBy,
                 onSeek = playerVm::seekTo,
                 onSeekQueueIndex = playerVm::seekToQueueIndex,
             )

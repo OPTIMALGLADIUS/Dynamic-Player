@@ -78,7 +78,7 @@ fun HomeScreen(
     onRefreshOnline: () -> Unit,
     onSearchTopic: (String) -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenLibrary: () -> Unit,
+    onOpenSettings: () -> Unit,
     onPickAudio: () -> Unit,
     onPlayPause: () -> Unit,
 ) {
@@ -113,7 +113,7 @@ fun HomeScreen(
                 EchoCircleButton(
                     icon = Icons.Rounded.Settings,
                     contentDescription = "Settings",
-                    onClick = onOpenLibrary,
+                    onClick = onOpenSettings,
                 )
             }
         }
@@ -238,7 +238,7 @@ fun HomeScreen(
         }
 
         item {
-            FloatingLyricsPromo(onOpenLibrary = onOpenLibrary)
+            FloatingLyricsPromo(onOpenSettings = onOpenSettings)
         }
 
         item {
@@ -456,7 +456,8 @@ private fun PickMusicCard(onPickAudio: () -> Unit) {
 }
 
 @Composable
-private fun FloatingLyricsPromo(onOpenLibrary: () -> Unit) {
+private fun FloatingLyricsPromo(onOpenSettings: () -> Unit) {
+    val palette = LocalEchoPalette.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -464,12 +465,12 @@ private fun FloatingLyricsPromo(onOpenLibrary: () -> Unit) {
             .background(
                 Brush.linearGradient(
                     listOf(
-                        MaterialTheme.colorScheme.primary,
-                        EchoColors.CoralDeep,
+                        palette.accent,
+                        palette.accentDeep,
                     ),
                 ),
             )
-            .clickable(onClick = onOpenLibrary)
+            .clickable(onClick = onOpenSettings)
             .padding(20.dp),
     ) {
         Column {
@@ -487,7 +488,7 @@ private fun FloatingLyricsPromo(onOpenLibrary: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "Keep the current line over other apps while the music plays. " +
-                    "Adjust size, background and position.",
+                    "Adjust size, background and position in Settings.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.82f),
             )
@@ -497,10 +498,10 @@ private fun FloatingLyricsPromo(onOpenLibrary: () -> Unit) {
                 color = Color.White,
             ) {
                 Text(
-                    text = "Set up overlay",
+                    text = "Open settings",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = palette.accentDeep,
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }

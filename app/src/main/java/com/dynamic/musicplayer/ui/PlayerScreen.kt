@@ -1,9 +1,8 @@
 package com.dynamic.musicplayer.ui
 
 import android.content.SharedPreferences
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,16 +20,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
@@ -63,7 +67,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.dynamic.musicplayer.lyrics.LyricsState
@@ -86,21 +89,36 @@ fun PlayerScreen(
     selectedTab: PlayerTab,
     onTabChange: (PlayerTab) -> Unit,
     onClose: () -> Unit,
-    onOpenLibrary: () -> Unit,
+    onOpenSettings: () -> Unit,
     onImportLyrics: () -> Unit,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onSkipBy: (Long) -> Unit,
     onSeek: (Long) -> Unit,
     onSeekQueueIndex: (Int) -> Unit,
 ) {
+    val context = LocalContext.current
+    val settings = remember(context) { SettingsRepository(context) }
+    var backdropEnabled by remember { mutableStateOf(settings.playerBackdrop) }
+
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == SettingsRepository.KEY_PLAYER_BACKDROP) {
+                backdropEnabled = settings.playerBackdrop
+            }
+        }
+        settings.registerListener(listener)
+        onDispose { settings.unregisterListener(listener) }
+    }
+
     EchoPlayerTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black),
         ) {
-            PlayerBackdrop(artworkUrl = ui.artworkUrl)
+            PlayerBackdrop(artworkUrl = ui.artworkUrl.takeIf { backdropEnabled })
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -110,35 +128,53 @@ fun PlayerScreen(
                     selectedTab = selectedTab,
                     onTabChange = onTabChange,
                     onClose = onClose,
-                    onOpenLibrary = onOpenLibrary,
+                    onOpenSettings = onOpenSettings,
                 )
-                Crossfade(
-                    targetState = selectedTab,
-                    animationSpec = tween(220),
-                    label = "playerTab",
-                ) { tab ->
-                    Box(Modifier.fillMaxSize()) {
-                        when (tab) {
-                            PlayerTab.Song -> SongTab(
-                                ui = ui,
-                                onOpenLibrary = onOpenLibrary,
-                                onImportLyrics = onImportLyrics,
-                                onPlayPause = onPlayPause,
-                                onPrevious = onPrevious,
-                                onNext = onNext,
-                                onSeek = onSeek,
-                                onOpenQueue = { onTabChange(PlayerTab.Queue) },
-                            )
-                            PlayerTab.Lyrics -> LyricsTab(
-                                ui = ui,
-                                onImportLyrics = onImportLyrics,
-                                onSeek = onSeek,
-                            )
-                            PlayerTab.Queue -> QueueTab(
-                                ui = ui,
-                                onSeekQueueIndex = onSeekQueueIndex,
-                            )
-                        }
+
+                val pagerState = rememberPagerState(
+                    initialPage = selectedTab.ordinal,
+                    pageCount = { PlayerTab.entries.size },
+                )
+
+                LaunchedEffect(selectedTab) {
+                    val target = selectedTab.ordinal
+                    if (pagerState.currentPage != target) {
+                        pagerState.animateScrollToPage(target)
+                    }
+                }
+
+                LaunchedEffect(pagerState.currentPage) {
+                    onTabChange(PlayerTab.entries[pagerState.currentPage])
+                }
+
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) { page ->
+                    when (PlayerTab.entries[page]) {
+                        PlayerTab.Song -> SongTab(
+                            ui = ui,
+                            onOpenSettings = onOpenSettings,
+                            onOpenLyrics = { onTabChange(PlayerTab.Lyrics) },
+                            onImportLyrics = onImportLyrics,
+                            onPlayPause = onPlayPause,
+                            onPrevious = onPrevious,
+                            onNext = onNext,
+                            onSkipBy = onSkipBy,
+                            onSeek = onSeek,
+                            onOpenQueue = { onTabChange(PlayerTab.Queue) },
+                        )
+                        PlayerTab.Lyrics -> LyricsTab(
+                            ui = ui,
+                            onImportLyrics = onImportLyrics,
+                            onSeek = onSeek,
+                        )
+                        PlayerTab.Queue -> QueueTab(
+                            ui = ui,
+                            onSeekQueueIndex = onSeekQueueIndex,
+                        )
                     }
                 }
             }
@@ -148,6 +184,7 @@ fun PlayerScreen(
 
 @Composable
 private fun PlayerBackdrop(artworkUrl: String?) {
+    val palette = LocalEchoPalette.current
     Box(Modifier.fillMaxSize()) {
         if (artworkUrl != null) {
             AsyncImage(
@@ -163,7 +200,7 @@ private fun PlayerBackdrop(artworkUrl: String?) {
                     .background(
                         Brush.linearGradient(
                             listOf(
-                                EchoColors.CoralDeep,
+                                palette.accentDeep,
                                 Color(0xFF2A1210),
                                 Color.Black,
                             ),
@@ -192,7 +229,7 @@ private fun PlayerTopBar(
     selectedTab: PlayerTab,
     onTabChange: (PlayerTab) -> Unit,
     onClose: () -> Unit,
-    onOpenLibrary: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -213,9 +250,9 @@ private fun PlayerTopBar(
             modifier = Modifier.align(Alignment.Center),
         )
         EchoCircleButton(
-            icon = Icons.Rounded.GraphicEq,
-            contentDescription = "Open floating lyrics settings",
-            onClick = onOpenLibrary,
+            icon = Icons.Rounded.Settings,
+            contentDescription = "Open settings",
+            onClick = onOpenSettings,
             containerColor = Color.White.copy(alpha = 0.14f),
             contentColor = Color.White,
             modifier = Modifier.align(Alignment.CenterEnd),
@@ -265,11 +302,13 @@ private fun PlayerSegmentedTabs(
 @Composable
 private fun SongTab(
     ui: PlayerUiState,
-    onOpenLibrary: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenLyrics: () -> Unit,
     onImportLyrics: () -> Unit,
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onSkipBy: (Long) -> Unit,
     onSeek: (Long) -> Unit,
     onOpenQueue: () -> Unit,
 ) {
@@ -282,12 +321,48 @@ private fun SongTab(
         (ui.positionMs.toFloat() / duration).coerceIn(0f, 1f)
     }
 
+    val context = LocalContext.current
+    val settings = remember(context) { SettingsRepository(context) }
+    var showLyricPreview by remember { mutableStateOf(settings.playerLyricPreview) }
+    var offsetMs by remember { mutableStateOf(settings.offsetMs) }
+
+    DisposableEffect(settings) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            when (key) {
+                SettingsRepository.KEY_PLAYER_LYRIC_PREVIEW ->
+                    showLyricPreview = settings.playerLyricPreview
+                SettingsRepository.KEY_OFFSET -> offsetMs = settings.offsetMs
+            }
+        }
+        settings.registerListener(listener)
+        onDispose { settings.unregisterListener(listener) }
+    }
+
+    val lyricsState by LyricsState.state.collectAsStateWithLifecycle()
+    val lyrics = lyricsState.lyrics
+    val lines = lyrics?.lines.orEmpty()
+    val lyricPosition = (ui.positionMs + offsetMs).coerceAtLeast(0L)
+    val lyricIndex = remember(lyrics, lyricPosition) {
+        lyrics?.indexAt(lyricPosition) ?: -1
+    }
+    val currentLine = lines.getOrNull(lyricIndex)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp),
     ) {
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(8.dp))
+
+        PlayerArtwork(
+            url = ui.artworkUrl,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(vertical = 10.dp),
+        )
+
+        Spacer(Modifier.height(14.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -320,7 +395,15 @@ private fun SongTab(
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        if (showLyricPreview && currentLine != null) {
+            Spacer(Modifier.height(10.dp))
+            LiveLyricPreview(
+                text = currentLine.text,
+                onClick = onOpenLyrics,
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
 
         Slider(
             value = fraction,
@@ -334,7 +417,7 @@ private fun SongTab(
             },
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
-                activeTrackColor = Color.White,
+                activeTrackColor = MaterialTheme.colorScheme.secondary,
                 inactiveTrackColor = Color.White.copy(alpha = 0.28f),
             ),
         )
@@ -360,27 +443,37 @@ private fun SongTab(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
                 onClick = onPrevious,
                 enabled = ui.hasPrevious,
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.SkipPrevious,
                     contentDescription = "Previous",
                     tint = Color.White.copy(alpha = if (ui.hasPrevious) 1f else 0.35f),
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(32.dp),
                 )
             }
-            Spacer(Modifier.width(26.dp))
+            IconButton(
+                onClick = { onSkipBy(-10_000L) },
+                modifier = Modifier.size(44.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Replay10,
+                    contentDescription = "Back 10 seconds",
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(28.dp),
+                )
+            }
             Surface(
                 onClick = onPlayPause,
                 shape = CircleShape,
                 color = Color.White,
-                modifier = Modifier.size(76.dp),
+                modifier = Modifier.size(72.dp),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(
@@ -391,26 +484,36 @@ private fun SongTab(
                         },
                         contentDescription = if (ui.isPlaying) "Pause" else "Play",
                         tint = Color.Black,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(38.dp),
                     )
                 }
             }
-            Spacer(Modifier.width(26.dp))
+            IconButton(
+                onClick = { onSkipBy(10_000L) },
+                modifier = Modifier.size(44.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Forward10,
+                    contentDescription = "Forward 10 seconds",
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(28.dp),
+                )
+            }
             IconButton(
                 onClick = onNext,
                 enabled = ui.hasNext,
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = "Next",
                     tint = Color.White.copy(alpha = if (ui.hasNext) 1f else 0.35f),
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(32.dp),
                 )
             }
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
 
         if (ui.queueSize > 0) {
             Row(
@@ -421,7 +524,7 @@ private fun SongTab(
                 PlayerPill(
                     icon = Icons.Rounded.GraphicEq,
                     label = "Floating lyrics",
-                    onClick = onOpenLibrary,
+                    onClick = onOpenSettings,
                 )
                 Spacer(Modifier.width(10.dp))
                 PlayerPill(
@@ -432,14 +535,84 @@ private fun SongTab(
             }
         } else {
             PlayerPill(
-                icon = Icons.Rounded.LibraryMusic,
-                label = "Pick local files or stream online",
-                onClick = onOpenLibrary,
+                icon = Icons.Rounded.Settings,
+                label = "Open settings to pick files or stream",
+                onClick = onOpenSettings,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(22.dp))
+    }
+}
+
+@Composable
+private fun PlayerArtwork(
+    url: String?,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(30.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                        Color(0xFF1A1A20),
+                    ),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (url != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.55f),
+                modifier = Modifier.size(84.dp),
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .border(1.dp, Color.White.copy(alpha = 0.12f), shape),
+        )
+    }
+}
+
+@Composable
+private fun LiveLyricPreview(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+    ) {
+        Text(
+            text = "LYRICS · TAP TO OPEN",
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.45f),
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.secondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -588,7 +761,7 @@ private fun LyricsTab(
                             annotatedLyricLine(
                                 line = line,
                                 progress = currentWordProgress,
-                                activeColor = EchoColors.Coral,
+                                activeColor = MaterialTheme.colorScheme.secondary,
                                 upcomingColor = Color.White.copy(alpha = 0.62f),
                                 fallback = line.text,
                             )
@@ -666,7 +839,7 @@ private fun QueueTab(
         }
 
         if (ui.queue.isEmpty()) {
-            LyricsMessage("Pick local files or stream from YouTube Music to build a queue.")
+            LyricsMessage("Open Settings to pick local files or stream from YouTube Music.")
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -722,7 +895,11 @@ private fun QueuePlayerRow(
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (isCurrent) EchoColors.Coral else Color.White,
+                color = if (isCurrent) {
+                    MaterialTheme.colorScheme.secondary
+                } else {
+                    Color.White
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -738,7 +915,7 @@ private fun QueuePlayerRow(
             imageVector = if (isCurrent) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
             contentDescription = null,
             tint = if (isCurrent) {
-                EchoColors.Coral
+                MaterialTheme.colorScheme.secondary
             } else {
                 Color.White.copy(alpha = 0.45f)
             },

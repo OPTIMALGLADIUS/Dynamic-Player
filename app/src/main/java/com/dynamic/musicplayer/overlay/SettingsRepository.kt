@@ -39,6 +39,18 @@ class SettingsRepository(context: Context) {
             .putLong(KEY_OFFSET, value.coerceIn(MIN_OFFSET_MS, MAX_OFFSET_MS))
             .apply()
 
+    var themePalette: String
+        get() = prefs.getString(KEY_THEME_PALETTE, THEME_CORAL) ?: THEME_CORAL
+        set(value) = prefs.edit().putString(KEY_THEME_PALETTE, value).apply()
+
+    var playerBackdrop: Boolean
+        get() = prefs.getBoolean(KEY_PLAYER_BACKDROP, true)
+        set(value) = prefs.edit().putBoolean(KEY_PLAYER_BACKDROP, value).apply()
+
+    var playerLyricPreview: Boolean
+        get() = prefs.getBoolean(KEY_PLAYER_LYRIC_PREVIEW, true)
+        set(value) = prefs.edit().putBoolean(KEY_PLAYER_LYRIC_PREVIEW, value).apply()
+
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
@@ -55,6 +67,11 @@ class SettingsRepository(context: Context) {
         const val KEY_OPACITY = "overlay_opacity"
         const val KEY_POSITION = "overlay_position"
         const val KEY_OFFSET = "lyrics_offset_ms"
+        const val KEY_THEME_PALETTE = "theme_palette"
+        const val KEY_PLAYER_BACKDROP = "player_artwork_backdrop"
+        const val KEY_PLAYER_LYRIC_PREVIEW = "player_live_lyric_preview"
+
+        const val THEME_CORAL = "coral"
 
         const val POSITION_TOP = "top"
         const val POSITION_CENTER = "center"

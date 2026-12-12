@@ -164,6 +164,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         controller?.seekTo(positionMs.coerceAtLeast(0L))
     }
 
+    fun skipBy(deltaMs: Long) {
+        val mediaController = controller ?: return
+        val duration = mediaController.duration
+        var target = (mediaController.currentPosition + deltaMs).coerceAtLeast(0L)
+        if (duration > 0L) target = target.coerceAtMost(duration)
+        mediaController.seekTo(target)
+    }
+
     fun seekToQueueIndex(index: Int) {
         val mediaController = controller ?: return
         if (index !in 0 until mediaController.mediaItemCount) return

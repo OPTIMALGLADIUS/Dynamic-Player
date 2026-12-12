@@ -1,25 +1,30 @@
 # Dynamic Player
 
-**Version 0.5.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
+**Version 0.6.0** · Android 8.0+ (API 26) · Kotlin + Jetpack Compose
 
 Dynamic Player is a lightweight Android music player with synced lyrics that
 float over other apps. Play local files or stream independent music online,
 and keep the line currently being sung in a system overlay while the app is
 swiped away.
 
-The app now uses an Echo Music–inspired interface: a blush-on-coral home and
+The app now uses an Echo Music–inspired interface: a blush-on-accent home and
 search experience, a floating tab bar, a docked mini player, and an immersive
-artwork-driven full player with Song, Lyrics, and Queue tabs.
+artwork-driven full player with Song, Lyrics, and Queue tabs. The Settings tab
+brings theme palettes, player appearance toggles, and all floating-lyrics
+controls together in one place.
 
 ## Features
 
 - Local audio playback through the system file picker (SAF), powered by Media3
 - Online search and streaming from YouTube Music through its public InnerTube
   API — no account, API key, or YouTube app required
-- Echo Music–style browsing with Home, Search, and Library tabs, a floating
+- Echo Music–style browsing with Home, Search, and Settings tabs, a floating
   navigation pill, and a mini player that opens the full player
-- Immersive full player with Song, Lyrics, and Queue tabs; tap any lyric or
-  queue row to jump to it
+- Six accent palettes, an artwork-backdrop toggle, and a live-lyric preview
+  toggle, all applied instantly across the app
+- Immersive full player with Song, Lyrics, and Queue tabs; swipe between tabs,
+  see the cover art, skip ±10 seconds, and tap any lyric or queue row to jump
+  to it
 - Media session with notification and lock-screen controls
 - Synced lyrics from [LRCLIB](https://lrclib.net), cached on device
 - Manual `.lrc` import for the current track, fully offline
@@ -66,8 +71,8 @@ fingerprint before the artifact is published. With the Android SDK build-tools
 installed:
 
 ```bash
-sha256sum -c dynamic-player-v0.5.0.apk.sha256
-apksigner verify --print-certs dynamic-player-v0.5.0.apk
+sha256sum -c dynamic-player-v0.6.0.apk.sha256
+apksigner verify --print-certs dynamic-player-v0.6.0.apk
 ```
 
 The release signing certificate SHA-256 fingerprint is:
@@ -84,12 +89,13 @@ signed with a different key, so it stays constant across releases.
 1. On **Home**, tap a hero card or a **Quick picks** tile to stream from
    YouTube Music. Tap a mood chip to search that topic.
 2. Open the **Search** tab to search the catalog or browse a genre.
-3. Open the **Library** tab and tap **Local files** to choose audio from this
+3. Open the **Settings** tab and tap **Local files** to choose audio from this
    device, or **Import .lrc** to add lyrics for the current track.
 4. Start playback and tap the mini player to open the immersive player. Use the
-   **Song**, **Lyrics**, and **Queue** tabs to switch views.
-5. On **Library → Floating lyrics**, allow **Display over other apps** when
-   asked, then turn on the overlay.
+   **Song**, **Lyrics**, and **Queue** tabs, or swipe sideways, to switch views.
+5. On **Settings → Floating lyrics**, allow **Display over other apps** when
+   asked, then turn on the overlay. The same screen holds the size, background,
+   position, and timing controls.
 
 The overlay appears only while a track is loaded and lyrics are available.
 Only the line currently being sung is shown, wrapped across multiple lines when
