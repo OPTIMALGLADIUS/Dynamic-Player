@@ -455,7 +455,7 @@ private fun FloatingLyricsCard(
     onOpenAppInfo: () -> Unit,
     onFontScale: (Float) -> Unit,
     onOpacity: (Float) -> Unit,
-    onOffset: (Long) -> Unit,
+    onOffset: (Float) -> Unit,
     onPosition: (String) -> Unit,
 ) {
     SettingsCard {
